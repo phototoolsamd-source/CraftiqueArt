@@ -13,6 +13,10 @@ export interface AppSettings {
   custom_drive_folder_id?: string;
   script_url?: string;
   google_script_url?: string;
+  payu_enabled?: boolean;
+  payu_mode?: 'live' | 'test';
+  payu_configured?: boolean;
+  payu_flow?: 'oauth' | 'hosted';
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import QRCode from 'qrcode';
-import { Copy, Check, ShieldCheck, ArrowRight, UploadCloud, MessageCircle, AlertCircle, Sparkles, Smartphone } from 'lucide-react';
+import { ShieldCheck, ArrowRight, MessageCircle, AlertCircle, CreditCard, Lock, RefreshCw, Globe } from 'lucide-react';
 import { useSettings } from '../../context/SettingsContext';
 
 interface UpiPaymentModalProps {
@@ -8,6 +7,8 @@ interface UpiPaymentModalProps {
   amount: number;
   customerName: string;
   customerPhone?: string;
+  customerEmail?: string;
+  initialFailureMessage?: string | null;
   onPaymentSubmitted: () => void;
   onClose?: () => void;
 }
@@ -17,302 +18,233 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
   amount,
   customerName,
   customerPhone,
+  customerEmail,
+  initialFailureMessage = null,
   onPaymentSubmitted,
   onClose
 }) => {
   const { settings } = useSettings();
-  const UPI_ID = settings.upi_id || "aksharstudio-3@okisbii";
-  const BUSINESS_NAME = settings.business_name || "Craftique";
+  const BUSINESS_NAME = settings.business_name || 'Craftique';
   const cleanAmount = Math.round(amount);
+  const payuEnabled = Boolean(settings.payu_enabled);
 
-  // Exact UPI URI according to specification:
-  // upi://pay?pa=aksharstudio-3@okisbii&pn=Craftique&am=1230&cu=INR&tn=CRQ-20260913-0001
-  const upiUri = `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(BUSINESS_NAME)}&am=${cleanAmount}&cu=INR&tn=${encodeURIComponent(orderNumber)}`;
+  const [payuLoading, setPayuLoading] = useState(false);
+  const [verifyingStatus, setVerifyingStatus] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(initialFailureMessage);
 
-
-  const [qrDataUrl, setQrDataUrl] = useState<string>('');
-  const [copiedUpi, setCopiedUpi] = useState(false);
-  const [isClaiming, setIsClaiming] = useState(false);
-  const [utrNumber, setUtrNumber] = useState('');
-  const [screenshotFile, setScreenshotFile] = useState<File | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  // Generate dynamic QR code in browser
   useEffect(() => {
-    QRCode.toDataURL(upiUri, {
-      width: 280,
-      margin: 2,
-      color: {
-        dark: '#0f172a',
-        light: '#ffffff'
-      }
-    })
-      .then(url => setQrDataUrl(url))
-      .catch(err => console.error('Error generating QR:', err));
-  }, [upiUri]);
+    setErrorMsg(initialFailureMessage || null);
+  }, [initialFailureMessage]);
 
-  const handleCopyUpi = () => {
-    navigator.clipboard.writeText(UPI_ID);
-    setCopiedUpi(true);
-    setTimeout(() => setCopiedUpi(false), 2500);
-  };
-
-  const handleScreenshotChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files[0]) {
-      setScreenshotFile(e.target.files[0]);
-    }
-  };
-
-  const handleSubmitClaim = async () => {
+  const handlePayWithPayU = async () => {
     setErrorMsg(null);
-    if (!utrNumber.trim() && !screenshotFile) {
-      setErrorMsg('Please enter your 12-digit UPI UTR number or upload a payment screenshot.');
-      return;
-    }
-
-    setSubmitting(true);
+    setPayuLoading(true);
     try {
-      let screenshotUrl = '';
-      if (screenshotFile) {
-        const formData = new FormData();
-        formData.append('screenshot', screenshotFile);
-        const uploadRes = await fetch('/api/upload-payment-screenshot', {
-          method: 'POST',
-          body: formData
-        });
-        if (uploadRes.ok) {
-          const upData = await uploadRes.json();
-          screenshotUrl = upData.url;
-        }
-      }
-
-      // Submit payment claim to backend
-      const claimRes = await fetch('/api/payment/claim', {
+      const res = await fetch('/api/payment/payu/initiate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           order_number: orderNumber,
-          utr: utrNumber.trim(),
-          screenshot_url: screenshotUrl,
-          amount: cleanAmount
+          amount: cleanAmount,
+          customer_name: customerName,
+          customer_phone: customerPhone,
+          customer_email: customerEmail
         })
       });
-
-      if (claimRes.ok) {
-        onPaymentSubmitted();
-      } else {
-        const data = await claimRes.json();
-        setErrorMsg(data.error || 'Failed to submit payment claim.');
+      const json = await res.json();
+      if (!res.ok || !json.success || !json.data) {
+        throw new Error(json.error || 'Could not start PayU Checkout.');
       }
+
+      if (json.data.flow === 'oauth' && json.data.paymentLink) {
+        try {
+          sessionStorage.setItem(
+            'craftique_pending_payu_order',
+            JSON.stringify({
+              order_number: orderNumber,
+              grand_total: cleanAmount,
+              customer_name: customerName,
+              customer_phone: customerPhone || '',
+              invoiceNumber: json.data.invoiceNumber || ''
+            })
+          );
+        } catch {}
+        window.location.href = json.data.paymentLink;
+        return;
+      }
+
+      const { gatewayUrl, fields } = json.data;
+      if (!gatewayUrl || !fields) {
+        throw new Error('Invalid PayU checkout payload returned.');
+      }
+      const form = document.createElement('form');
+      form.method = 'POST';
+      form.action = gatewayUrl;
+      Object.entries(fields).forEach(([k, v]) => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = k;
+        input.value = String(v ?? '');
+        form.appendChild(input);
+      });
+      document.body.appendChild(form);
+      form.submit();
     } catch (err: any) {
-      setErrorMsg(err.message || 'Network error occurred while submitting payment proof.');
-    } finally {
-      setSubmitting(false);
+      setErrorMsg(err?.message || 'Unable to connect to PayU gateway.');
+      setPayuLoading(false);
     }
   };
 
-  // WhatsApp helper
+  const handleRecheckPayU = async () => {
+    setErrorMsg(null);
+    setVerifyingStatus(true);
+    try {
+      let pendingInvoice = '';
+      try {
+        const saved = sessionStorage.getItem('craftique_pending_payu_order');
+        if (saved) pendingInvoice = JSON.parse(saved)?.invoiceNumber || '';
+      } catch {}
+
+      const res = await fetch('/api/payment/payu/verify-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ order_number: orderNumber, invoice: pendingInvoice || undefined })
+      });
+      const json = await res.json();
+      if (res.ok && json.verified) {
+        onPaymentSubmitted();
+        return;
+      }
+      setErrorMsg(json.message || json.error || 'Payment not confirmed yet. Click "Pay Now via PayU" to complete checkout.');
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Unable to check PayU payment status.');
+    } finally {
+      setVerifyingStatus(false);
+    }
+  };
+
   const cleanPhone = String(settings.whatsapp_number || '916354871446').replace(/[^0-9]/g, '');
   const whatsappUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
-    `Hello ${BUSINESS_NAME},\n\nI have placed Order ${orderNumber} for ₹${cleanAmount.toLocaleString('en-IN')}.\nPayment Status: Verification Pending\nCustomer: ${customerName}`
+    `Hello ${BUSINESS_NAME},\n\nI need assistance with PayU payment for Order ${orderNumber} (₹${cleanAmount.toLocaleString('en-IN')}).\nCustomer: ${customerName}`
   )}`;
 
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs overflow-y-auto">
-      <div className="bg-[#FFFDF9] dark:bg-[#1A1816] rounded-3xl border border-[#E8DFD0] dark:border-stone-800 shadow-2xl max-w-lg w-full overflow-hidden my-8 animate-scale-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-xs overflow-y-auto">
+      <div className="bg-white dark:bg-stone-900 rounded-3xl border border-stone-200 dark:border-stone-800 shadow-2xl max-w-lg w-full overflow-hidden my-8 animate-scale-in">
         {/* Header */}
-        <div className="bg-gradient-to-r from-amber-900 to-amber-800 text-white p-6 text-center relative">
-          <div className="flex items-center justify-center gap-2.5 mb-2">
-            <div className="w-10 h-10 rounded-full p-0.5 bg-white border border-amber-400/80 ring-2 ring-amber-400/30 shadow-xs shrink-0 flex items-center justify-center">
-              <img src="/logo.png" alt="Craftique" className="w-full h-full object-contain rounded-full" />
-            </div>
-            <div className="inline-flex items-center gap-1.5 bg-amber-700/60 backdrop-blur-xs px-3 py-1 rounded-full text-xs font-semibold text-amber-200">
-              <ShieldCheck className="w-3.5 h-3.5 text-amber-300" />
-              Craftique Official UPI Gateway
-            </div>
+        <div className="bg-gradient-to-r from-emerald-800 via-teal-800 to-stone-900 text-white p-6 text-center relative">
+          <div className="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-xs px-3 py-1 rounded-full text-xs font-semibold text-emerald-50 mb-3">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
+            {BUSINESS_NAME} PayU Verified Checkout
           </div>
-          <h2 className="font-serif text-3xl font-bold">
+          <h2 className="font-extrabold text-3xl">
             Pay ₹{cleanAmount.toLocaleString('en-IN')}
           </h2>
-          <p className="text-xs text-amber-100 mt-1">
+          <p className="text-xs text-emerald-100 mt-1">
             Order Reference: <span className="font-mono font-bold tracking-wider">{orderNumber}</span>
           </p>
         </div>
 
-        {/* Modal Body */}
-        <div className="p-6 space-y-6">
-          {!isClaiming ? (
-            /* STEP 1: QR & Payment Info */
-            <div className="space-y-6">
-              {/* Dynamic QR Display */}
-              <div className="bg-white dark:bg-stone-900 p-5 rounded-2xl border border-slate-200 dark:border-stone-700 shadow-sm mx-auto max-w-[280px] text-center">
-                {qrDataUrl ? (
-                  <img
-                    src={qrDataUrl}
-                    alt="Creaftique Dynamic UPI QR"
-                    className="w-full h-auto mx-auto rounded-lg"
-                  />
-                ) : (
-                  <div className="w-60 h-60 bg-slate-100 dark:bg-stone-800 flex items-center justify-center text-xs text-slate-400">
-                    Generating dynamic UPI QR...
-                  </div>
-                )}
-                <div className="mt-3 flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-stone-300">
-                  <Smartphone className="w-3.5 h-3.5 text-amber-800 dark:text-amber-400" />
-                  <span>Scan with GPay, PhonePe, Paytm, or BHIM</span>
-                </div>
-              </div>
-
-              {/* UPI ID Copy Box */}
-              <div className="bg-[#FAF7F2] dark:bg-stone-900 p-4 rounded-2xl border border-[#E9DFCE] dark:border-stone-800 space-y-2">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-500 dark:text-stone-400 font-medium">Payee Name:</span>
-                  <span className="font-bold text-slate-800 dark:text-stone-100">{BUSINESS_NAME}</span>
-                </div>
-                <div className="flex justify-between items-center text-xs">
-                  <span className="text-slate-500 dark:text-stone-400 font-medium">Direct UPI ID:</span>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono font-bold text-amber-950 dark:text-amber-200 text-sm select-all">
-                      {UPI_ID}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleCopyUpi}
-                      className="p-1 rounded bg-white dark:bg-stone-800 border border-slate-300 dark:border-stone-700 hover:bg-slate-50 dark:hover:bg-stone-700 text-slate-700 dark:text-stone-200 transition-colors cursor-pointer"
-                      title="Copy UPI ID"
-                    >
-                      {copiedUpi ? (
-                        <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-                {copiedUpi && (
-                  <p className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold text-right">
-                    ✓ UPI ID copied to clipboard!
-                  </p>
-                )}
-              </div>
-
-              {/* Mobile UPI Intent Buttons */}
-              <div className="grid grid-cols-3 gap-2">
-                <a
-                  href={`tez://upi/pay?pa=${UPI_ID}&pn=${encodeURIComponent(BUSINESS_NAME)}&am=${cleanAmount}&cu=INR&tn=${encodeURIComponent(orderNumber)}`}
-                  className="bg-white dark:bg-stone-900 border border-slate-200 dark:border-stone-800 hover:border-amber-400 dark:hover:border-amber-500 p-2.5 rounded-xl text-center text-xs font-semibold text-slate-700 dark:text-stone-200 shadow-xs flex flex-col items-center justify-center gap-1"
-                >
-                  <span className="w-2 h-2 rounded-full bg-blue-500" />
-                  Google Pay
-                </a>
-                <a
-                  href={`phonepe://pay?pa=${UPI_ID}&pn=${encodeURIComponent(BUSINESS_NAME)}&am=${cleanAmount}&cu=INR&tn=${encodeURIComponent(orderNumber)}`}
-                  className="bg-white dark:bg-stone-900 border border-slate-200 dark:border-stone-800 hover:border-amber-400 dark:hover:border-amber-500 p-2.5 rounded-xl text-center text-xs font-semibold text-slate-700 dark:text-stone-200 shadow-xs flex flex-col items-center justify-center gap-1"
-                >
-                  <span className="w-2 h-2 rounded-full bg-purple-600" />
-                  PhonePe
-                </a>
-                <a
-                  href={`paytmmp://pay?pa=${UPI_ID}&pn=${encodeURIComponent(BUSINESS_NAME)}&am=${cleanAmount}&cu=INR&tn=${encodeURIComponent(orderNumber)}`}
-                  className="bg-white dark:bg-stone-900 border border-slate-200 dark:border-stone-800 hover:border-amber-400 dark:hover:border-amber-500 p-2.5 rounded-xl text-center text-xs font-semibold text-slate-700 dark:text-stone-200 shadow-xs flex flex-col items-center justify-center gap-1"
-                >
-                  <span className="w-2 h-2 rounded-full bg-sky-500" />
-                  Paytm
-                </a>
-              </div>
-
-              {/* Primary Claim Trigger Button */}
-              <button
-                type="button"
-                onClick={() => setIsClaiming(true)}
-                className="w-full bg-[#B45309] hover:bg-[#92400E] text-white font-bold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 text-sm shadow-md shadow-amber-900/15 transition-all cursor-pointer"
-              >
-                <span>I HAVE PAID (SUBMIT PROOF / UTR)</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              <div className="flex items-center justify-center gap-2">
-                <a
-                  href={whatsappUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-xs text-slate-600 dark:text-stone-400 hover:text-emerald-700 dark:hover:text-emerald-400 flex items-center gap-1 font-medium"
-                >
-                  <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                  WhatsApp payment confirmation to studio
-                </a>
-              </div>
-            </div>
-          ) : (
-            /* STEP 2: Claim Verification Form */
-            <div className="space-y-4">
-              <div className="bg-amber-50 dark:bg-amber-950/60 p-3.5 rounded-xl border border-amber-200/80 dark:border-amber-900/60 text-xs text-amber-950 dark:text-amber-200">
-                <p className="font-semibold">Almost done! Submit your UTR or Screenshot</p>
-                <p className="text-[11px] text-amber-800 dark:text-amber-300 mt-0.5">
-                  Our studio verifies all direct UPI transactions before initiating printing and production.
-                </p>
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-800 dark:text-stone-200 block mb-1">
-                  12-Digit UPI Transaction ID / UTR Number:
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. 627192847192 or 42189..."
-                  value={utrNumber}
-                  onChange={(e) => setUtrNumber(e.target.value)}
-                  className="w-full bg-white dark:bg-stone-900 border border-slate-300 dark:border-stone-700 rounded-xl p-3 text-xs font-mono text-slate-900 dark:text-stone-100 focus:outline-none focus:ring-2 focus:ring-amber-600/30"
-                />
-              </div>
-
-              <div>
-                <label className="text-xs font-bold text-slate-800 dark:text-stone-200 block mb-1">
-                  Upload Payment Screenshot (Optional but recommended):
-                </label>
-                <div className="border border-dashed border-slate-300 dark:border-stone-700 rounded-xl p-4 text-center bg-slate-50 dark:bg-stone-900 relative">
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handleScreenshotChange}
-                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                  />
-                  <UploadCloud className="w-6 h-6 text-slate-400 mx-auto mb-1" />
-                  <span className="text-xs text-slate-600 dark:text-stone-300 font-medium block">
-                    {screenshotFile ? screenshotFile.name : 'Click to select screenshot image'}
-                  </span>
-                  <span className="text-[10px] text-slate-400 dark:text-stone-500">PNG, JPG, or WEBP up to 15MB</span>
-                </div>
-              </div>
-
-              {errorMsg && (
-                <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 rounded-xl text-xs flex items-center gap-2">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span>{errorMsg}</span>
-                </div>
-              )}
-
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsClaiming(false)}
-                  className="flex-1 py-3 px-4 rounded-xl border border-slate-300 dark:border-stone-700 text-xs font-semibold text-slate-700 dark:text-stone-300 hover:bg-slate-50 dark:hover:bg-stone-800 cursor-pointer"
-                >
-                  Back to QR
-                </button>
-                <button
-                  type="button"
-                  disabled={submitting}
-                  onClick={handleSubmitClaim}
-                  className="flex-2 bg-[#B45309] hover:bg-[#92400E] disabled:bg-slate-400 text-white font-bold py-3 px-4 rounded-xl text-xs shadow-md shadow-amber-900/15 flex items-center justify-center gap-2 transition-all cursor-pointer"
-                >
-                  {submitting ? 'Verifying...' : 'Submit Payment for Verification'}
-                </button>
-              </div>
+        {/* Body */}
+        <div className="p-6 space-y-5">
+          {errorMsg && (
+            <div className="p-3.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 rounded-xl text-xs flex items-center gap-2 font-semibold">
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+              <span>{errorMsg}</span>
             </div>
           )}
+
+          <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50/70 dark:from-emerald-950/40 dark:to-stone-900 border-2 border-emerald-300 dark:border-emerald-800 space-y-4 shadow-sm">
+            <div>
+              <span className="inline-flex items-center gap-1 text-[10px] uppercase font-extrabold tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-700 text-white">
+                <ShieldCheck className="w-3 h-3" />
+                100% Automated Verification
+              </span>
+              <h3 className="font-extrabold text-base text-slate-900 dark:text-white mt-2">
+                Secure Payment via PayU India
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-stone-300 mt-1 leading-relaxed">
+                Supports UPI (GPay, PhonePe, Paytm, BHIM), Credit/Debit Cards, NetBanking, Wallets, and PayPal / International Cards. Order confirms automatically in seconds.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 text-center text-[11px] font-bold text-slate-700 dark:text-stone-200">
+              <div className="bg-white/90 dark:bg-stone-950/80 border border-emerald-200/80 dark:border-emerald-900/60 rounded-xl py-2 px-1">
+                UPI / QR
+              </div>
+              <div className="bg-white/90 dark:bg-stone-950/80 border border-emerald-200/80 dark:border-emerald-900/60 rounded-xl py-2 px-1">
+                Cards &amp; NetBank
+              </div>
+              <div className="bg-white/90 dark:bg-stone-950/80 border border-emerald-200/80 dark:border-emerald-900/60 rounded-xl py-2 px-1 flex items-center justify-center gap-1">
+                <Globe className="w-3 h-3 text-blue-600" />
+                PayPal / Intl
+              </div>
+            </div>
+
+            {payuEnabled ? (
+              <button
+                type="button"
+                disabled={payuLoading}
+                onClick={handlePayWithPayU}
+                className="w-full bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60 text-white font-extrabold py-3.5 px-4 rounded-xl flex items-center justify-center gap-2 text-sm shadow-lg shadow-emerald-600/25 transition-all cursor-pointer"
+              >
+                {payuLoading ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin" />
+                    <span>Connecting to PayU Secure Checkout...</span>
+                  </>
+                ) : (
+                  <>
+                    <CreditCard className="w-4 h-4" />
+                    <span>Pay ₹{cleanAmount.toLocaleString('en-IN')} Now via PayU</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </>
+                )}
+              </button>
+            ) : (
+              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 font-semibold">
+                PayU Gateway is not yet activated in Admin Settings / Vercel Environment Variables. Please contact studio support on WhatsApp.
+              </div>
+            )}
+
+            <div className="flex items-center justify-center gap-1.5 text-[10px] font-semibold text-slate-500 dark:text-stone-400">
+              <Lock className="w-3 h-3 text-emerald-600" />
+              <span>Secured by PayU.in ({settings.payu_mode === 'test' ? 'Sandbox Mode' : 'Live Production'})</span>
+            </div>
+          </div>
+
+          {payuEnabled && (
+            <button
+              type="button"
+              disabled={verifyingStatus}
+              onClick={handleRecheckPayU}
+              className="w-full py-2.5 px-4 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 hover:bg-stone-100 dark:hover:bg-stone-800 text-xs font-bold text-slate-700 dark:text-stone-300 flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${verifyingStatus ? 'animate-spin' : ''}`} />
+              <span>{verifyingStatus ? 'Checking PayU status...' : 'Already paid? Verify Order Status'}</span>
+            </button>
+          )}
+
+          <div className="flex items-center justify-between pt-1">
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-slate-600 dark:text-stone-400 hover:text-emerald-700 dark:hover:text-emerald-400 flex items-center gap-1.5 font-medium"
+            >
+              <MessageCircle className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              WhatsApp Studio Support
+            </a>
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-stone-200 cursor-pointer"
+              >
+                Close
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

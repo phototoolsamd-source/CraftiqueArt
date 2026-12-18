@@ -788,6 +788,12 @@ class Database {
     return list.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
   }
 
+  getOrderByPayuTxnId(txnid) {
+    if (!txnid) return null;
+    const clean = String(txnid).trim();
+    return (this.data.orders || []).find(o => o.payu_txnid === clean || o.payu_invoice_number === clean) || null;
+  }
+
   getOrderById(idOrNum) {
     if (!idOrNum) return null;
     const clean = String(idOrNum).trim();
@@ -1006,6 +1012,90 @@ class Database {
     return { success: true, status };
   }
 
+  recordGatewayPayment({
+    order_number,
+    gateway = 'PayU',
+    txnid = '',
+    mihpayid = '',
+    bank_ref_num = '',
+    payment_mode = 'Online',
+    amount = 0,
+    status = 'Verified',
+    error_message = ''
+  }) {
+    const cleanOrderNum = String(order_number || '').trim();
+    if (!cleanOrderNum) return null;
+
+    const paymentId = mihpayid ? `payu-${mihpayid}` : `payu-${txnid || Date.now()}`;
+    const existingIdx = (this.data.payments || []).findIndex(
+      p => p.id === paymentId || (txnid && p.txnid === txnid) || (p.order_number === cleanOrderNum && p.gateway === 'PayU')
+    );
+
+    const paymentRecord = {
+      id: paymentId,
+      order_number: cleanOrderNum,
+      gateway,
+      txnid: String(txnid || ''),
+      mihpayid: String(mihpayid || ''),
+      bank_ref_num: String(bank_ref_num || ''),
+      payment_mode: String(payment_mode || ''),
+      amount: Number(amount || 0),
+      utr: String(mihpayid || bank_ref_num || txnid || ''),
+      screenshot_url: '',
+      status,
+      error_message: error_message || '',
+      verified_by: status === 'Verified' ? 'PayU Gateway Auto-Verify' : '',
+      verified_at: status === 'Verified' ? new Date().toISOString() : undefined,
+      created_at: existingIdx >= 0 ? this.data.payments[existingIdx].created_at : new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+
+    if (existingIdx >= 0) {
+      this.data.payments[existingIdx] = { ...this.data.payments[existingIdx], ...paymentRecord };
+    } else {
+      this.data.payments.unshift(paymentRecord);
+    }
+
+    const order = this.getOrderById(cleanOrderNum);
+    if (order) {
+      const nextOrderStatus =
+        status === 'Verified' && (order.order_status === 'NEW' || order.order_status === 'PAYMENT PENDING')
+          ? 'PAYMENT VERIFIED'
+          : order.order_status;
+
+      const updatedTimeline = Array.isArray(order.timeline)
+        ? order.timeline.map(step => {
+            if (status === 'Verified' && (step.status === 'NEW' || step.status === 'PAYMENT PENDING')) {
+              return { ...step, completed: true, date: step.date || new Date().toISOString() };
+            }
+            return step;
+          })
+        : order.timeline;
+
+      this.updateOrder(order.order_number, {
+        payment_status: status,
+        order_status: nextOrderStatus,
+        payment_gateway: gateway,
+        payu_txnid: String(txnid || order.payu_txnid || ''),
+        payu_mihpayid: String(mihpayid || ''),
+        payu_mode: String(payment_mode || ''),
+        utr: String(mihpayid || bank_ref_num || txnid || order.utr || ''),
+        timeline: updatedTimeline
+      });
+    }
+
+    this.logAudit({
+      user: 'PayU Gateway',
+      action: status === 'Verified' ? 'Auto-Verified Online Payment' : `PayU Payment ${status}`,
+      entity_type: 'Order',
+      entity_id: cleanOrderNum,
+      new_value: `${status} (${mihpayid || txnid || 'PayU'})`
+    });
+
+    this.save();
+    return paymentRecord;
+  }
+
   // --- Production & QC & Dispatch ---
   getProductionJobs() {
     return this.data.production_jobs;
@@ -1059,12 +1149,110 @@ class Database {
   }
 
   // --- Settings ---
+  getPayuConfig() {
+    const s = this.data.settings || {};
+    const clientId = String(process.env.PAYU_CLIENT_ID || s.payu_client_id || '').trim();
+    const clientSecret = String(process.env.PAYU_CLIENT_SECRET || s.payu_client_secret || '').trim();
+    const merchantId = String(process.env.PAYU_MERCHANT_ID || s.payu_merchant_id || (clientId ? '13884989' : '')).trim();
+    const key = String(process.env.PAYU_MERCHANT_KEY || s.payu_merchant_key || '').trim();
+    const salt = String(process.env.PAYU_MERCHANT_SALT || s.payu_merchant_salt || '').trim();
+    const modeRaw = String(process.env.PAYU_ENV || process.env.PAYU_MODE || s.payu_mode || 'live').trim().toLowerCase();
+    const mode = (modeRaw === 'test' || modeRaw === 'sandbox' || modeRaw === 'uat') ? 'test' : 'live';
+    const hasOAuthEnv = Boolean(process.env.PAYU_CLIENT_ID && process.env.PAYU_CLIENT_SECRET);
+    const hasHostedEnv = Boolean(process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT);
+    const hasEnv = hasOAuthEnv || hasHostedEnv;
+    const oauthConfigured = Boolean(clientId && clientSecret && merchantId);
+    const hostedConfigured = Boolean(key && salt);
+    const configured = oauthConfigured || hostedConfigured;
+    const hasSavedCreds = Boolean(s.payu_client_id || s.payu_merchant_key);
+    const enabled = hasEnv
+      ? (s.payu_enabled === false && hasSavedCreds ? false : true)
+      : Boolean(s.payu_enabled);
+    return {
+      enabled: Boolean(enabled && configured),
+      rawEnabled: Boolean(enabled),
+      configured,
+      oauthConfigured,
+      hostedConfigured,
+      mode,
+      clientId,
+      clientSecret,
+      merchantId,
+      key,
+      salt
+    };
+  }
+
+  getAdminSettingsSafe() {
+    const s = { ...(this.data.settings || {}) };
+    const payu = this.getPayuConfig();
+    delete s.payu_merchant_salt;
+    delete s.payu_client_secret;
+    s.payu_enabled = payu.enabled;
+    s.payu_raw_enabled = payu.rawEnabled;
+    s.payu_mode = payu.mode;
+    s.payu_client_id = payu.clientId;
+    s.payu_merchant_id = payu.merchantId;
+    s.payu_client_secret_configured = Boolean(payu.clientSecret);
+    s.payu_oauth_configured = payu.oauthConfigured;
+    s.payu_merchant_key = payu.key;
+    s.payu_salt_configured = Boolean(payu.salt);
+    s.payu_configured = payu.configured;
+    s.payu_flow = payu.oauthConfigured ? 'oauth' : 'hosted';
+    s.payu_env_override = Boolean(
+      (process.env.PAYU_CLIENT_ID && process.env.PAYU_CLIENT_SECRET) ||
+      (process.env.PAYU_MERCHANT_KEY && process.env.PAYU_MERCHANT_SALT)
+    );
+    return s;
+  }
+
   getSettings() {
     return this.data.settings;
   }
 
   updateSettings(newSettings) {
-    this.data.settings = { ...this.data.settings, ...newSettings };
+    const incoming = { ...(newSettings || {}) };
+    delete incoming.payu_salt_configured;
+    delete incoming.payu_client_secret_configured;
+    delete incoming.payu_oauth_configured;
+    delete incoming.payu_configured;
+    delete incoming.payu_env_override;
+    delete incoming.payu_raw_enabled;
+    delete incoming.payu_flow;
+
+    if (
+      incoming.payu_merchant_salt === undefined ||
+      incoming.payu_merchant_salt === null ||
+      String(incoming.payu_merchant_salt).trim() === '' ||
+      String(incoming.payu_merchant_salt).includes('••••')
+    ) {
+      delete incoming.payu_merchant_salt;
+    } else {
+      incoming.payu_merchant_salt = String(incoming.payu_merchant_salt).trim();
+    }
+
+    if (
+      incoming.payu_client_secret === undefined ||
+      incoming.payu_client_secret === null ||
+      String(incoming.payu_client_secret).trim() === '' ||
+      String(incoming.payu_client_secret).includes('••••')
+    ) {
+      delete incoming.payu_client_secret;
+    } else {
+      incoming.payu_client_secret = String(incoming.payu_client_secret).trim();
+    }
+
+    if (incoming.payu_merchant_key !== undefined) {
+      incoming.payu_merchant_key = String(incoming.payu_merchant_key || '').trim();
+    }
+    if (incoming.payu_client_id !== undefined) {
+      incoming.payu_client_id = String(incoming.payu_client_id || '').trim();
+    }
+    if (incoming.payu_merchant_id !== undefined) {
+      incoming.payu_merchant_id = String(incoming.payu_merchant_id || '').trim();
+    }
+
+    this.data.settings = { ...this.data.settings, ...incoming };
     this.save();
     return this.data.settings;
   }

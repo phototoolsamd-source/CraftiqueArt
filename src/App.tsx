@@ -68,6 +68,7 @@ export const App: React.FC = () => {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [activeCreatedOrder, setActiveCreatedOrder] = useState<Order | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentFailureMsg, setPaymentFailureMsg] = useState<string | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isCustomerAuthOpen, setIsCustomerAuthOpen] = useState(false);
   const [isCustomerOrdersOpen, setIsCustomerOrdersOpen] = useState(false);
@@ -128,8 +129,14 @@ export const App: React.FC = () => {
   useEffect(() => {
     loadData();
 
-    // Check URL query parameters or path for secret admin access (e.g. ?portal=admin)
+    // Check URL query parameters or path for secret admin access or PayU return
     const params = new URLSearchParams(window.location.search);
+    const payuStatus = params.get('payu_status');
+    const payuOAuth = params.get('payu_oauth');
+    const payuInvoice = params.get('invoice');
+    const payuOrderNum = params.get('order');
+    const payuErrMsg = params.get('msg');
+
     if (
       window.location.pathname === '/admin' ||
       params.get('portal') === 'admin' ||
@@ -137,6 +144,64 @@ export const App: React.FC = () => {
       params.has('admin')
     ) {
       setCurrentView('admin');
+    } else if ((payuStatus || payuOAuth) && payuOrderNum) {
+      try {
+        window.history.replaceState({}, '', '/');
+      } catch {}
+
+      const verifyAndRestoreOrder = async () => {
+        let restoredOrder: any = null;
+        try {
+          const cached = sessionStorage.getItem('craftique_pending_payu_order');
+          if (cached) restoredOrder = JSON.parse(cached);
+        } catch {}
+
+        if (payuOAuth === '1' || payuInvoice) {
+          const qs = new URLSearchParams({ order: payuOrderNum });
+          if (payuInvoice) qs.set('invoice', payuInvoice);
+          const vRes = await fetch(`/api/payment/payu/verify-link?${qs.toString()}`, { cache: 'no-store' })
+            .then(r => (r.ok ? r.json() : null))
+            .catch(() => null);
+          const orderObj = vRes?.order || restoredOrder || {
+            order_number: payuOrderNum,
+            grand_total: restoredOrder?.grand_total || 0,
+            customer_name: restoredOrder?.customer_name || 'Customer',
+            customer_phone: restoredOrder?.customer_phone || '',
+            payment_status: vRes?.verified ? 'Verified' : 'Verification Required'
+          };
+          setActiveCreatedOrder(orderObj as Order);
+          if (vRes?.verified) {
+            setPaymentFailureMsg(null);
+            setShowPaymentModal(false);
+            setShowSuccessModal(true);
+            try { sessionStorage.removeItem('craftique_pending_payu_order'); } catch {}
+          } else {
+            setPaymentFailureMsg(payuErrMsg || 'PayU payment could not be completed. Please retry via PayU.');
+            setShowSuccessModal(false);
+            setShowPaymentModal(true);
+          }
+          return;
+        }
+
+        const res = await fetch(`/api/orders/${encodeURIComponent(payuOrderNum)}?t=${Date.now()}`, { cache: 'no-store' })
+          .then(r => (r.ok ? r.json() : null))
+          .catch(() => null);
+        const orderObj = res?.data || restoredOrder;
+        if (orderObj) {
+          setActiveCreatedOrder(orderObj);
+          if (payuStatus === 'success' && (orderObj.payment_status === 'Verified' || !res?.data)) {
+            setPaymentFailureMsg(null);
+            setShowPaymentModal(false);
+            setShowSuccessModal(true);
+          } else {
+            setPaymentFailureMsg(payuErrMsg || 'PayU payment could not be completed. Please retry via PayU.');
+            setShowSuccessModal(false);
+            setShowPaymentModal(true);
+          }
+        }
+      };
+
+      verifyAndRestoreOrder().catch(() => {});
     }
 
     // Owner shortcut: Ctrl+Shift+A or Cmd+Shift+A toggles admin gate
@@ -257,6 +322,10 @@ export const App: React.FC = () => {
   const handleOrderCreated = (order: Order) => {
     setIsCheckoutOpen(false);
     setActiveCreatedOrder(order);
+    try {
+      sessionStorage.setItem('craftique_pending_payu_order', JSON.stringify(order));
+    } catch {}
+    setPaymentFailureMsg(null);
     setShowPaymentModal(true);
   };
 
@@ -496,13 +565,15 @@ export const App: React.FC = () => {
         />
       )}
 
-      {/* Dynamic UPI Payment Modal */}
+      {/* PayU Online Payment Modal */}
       {showPaymentModal && activeCreatedOrder && (
         <UpiPaymentModal
           orderNumber={activeCreatedOrder.order_number}
           amount={activeCreatedOrder.grand_total}
           customerName={activeCreatedOrder.customer_name}
           customerPhone={activeCreatedOrder.customer_phone}
+          customerEmail={activeCreatedOrder.customer_email}
+          initialFailureMessage={paymentFailureMsg}
           onPaymentSubmitted={handlePaymentSubmitted}
           onClose={() => setShowPaymentModal(false)}
         />
