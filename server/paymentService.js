@@ -142,15 +142,26 @@ class PaymentService {
     const successURL = `${cleanBaseUrl}/?payu_oauth=1&payu_status=success&order=${encodeURIComponent(order.order_number)}&invoice=${encodeURIComponent(invoiceNumber)}`;
     const failureURL = `${cleanBaseUrl}/?payu_oauth=1&payu_status=failure&order=${encodeURIComponent(order.order_number)}&invoice=${encodeURIComponent(invoiceNumber)}`;
 
+    const istExpiry = new Date(Date.now() + 24 * 3600 * 1000 + 5.5 * 3600 * 1000);
+    const expiryDate = istExpiry.toISOString().slice(0, 19).replace('T', ' ');
+
     const payload = {
       subAmount,
+      currency: 'INR',
+      expiryDate,
+      maxPaymentsAllowed: 1,
+      isAmountFilledByCustomer: false,
       isPartialPaymentAllowed: false,
       description: `Craftique Art Order ${order.order_number}`,
       source: 'API',
       invoiceNumber,
-      customerName,
-      customerPhone: cleanPhone,
-      customerEmail: email,
+      viaEmail: false,
+      viaSms: false,
+      customer: {
+        name: customerName,
+        phone: cleanPhone,
+        email
+      },
       successURL,
       failureURL,
       udf: {
@@ -222,13 +233,16 @@ class PaymentService {
     }
 
     const result = data?.result || data || {};
-    const status = String(result.status || '').toLowerCase();
-    const totalAmountPaid = Number(result.totalAmountPaid || 0);
-    const subAmount = Number(result.subAmount || 0);
+    const status = String(result.status || result.paymentStatus || '').toLowerCase();
+    const totalAmountPaid = Number(result.totalAmountPaid || result.amountCollected || result.amountReceived || 0);
+    const subAmount = Number(result.subAmount || result.totalAmount || 0);
+    const txns = Array.isArray(result.transactions) ? result.transactions : [];
+    const hasPaidTxn = txns.some(t =>
+      ['paid', 'captured', 'success', 'completed', 'settled'].includes(String(t?.status || '').toLowerCase())
+    );
     const paid =
-      status === 'paid' ||
-      status === 'captured' ||
-      status === 'success' ||
+      ['paid', 'captured', 'success', 'completed', 'settled'].includes(status) ||
+      hasPaidTxn ||
       (totalAmountPaid > 0 && subAmount > 0 && totalAmountPaid >= subAmount - 1);
 
     const firstTxn = Array.isArray(result.transactions) && result.transactions.length > 0 ? result.transactions[0] : {};

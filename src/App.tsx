@@ -68,6 +68,7 @@ export const App: React.FC = () => {
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [activeCreatedOrder, setActiveCreatedOrder] = useState<Order | null>(null);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [verifyingPayu, setVerifyingPayu] = useState(false);
   const [paymentFailureMsg, setPaymentFailureMsg] = useState<string | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [isCustomerAuthOpen, setIsCustomerAuthOpen] = useState(false);
@@ -137,6 +138,20 @@ export const App: React.FC = () => {
     const payuOrderNum = params.get('order');
     const payuErrMsg = params.get('msg');
 
+    let pendingOrder: any = null;
+    try {
+      const raw = localStorage.getItem('craftique_pending_payu_order');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.order_number && Date.now() - Number(parsed.createdAt || 0) < 3600_000) {
+          pendingOrder = parsed;
+        }
+      }
+    } catch {}
+
+    const targetOrderNum = payuOrderNum || pendingOrder?.order_number || '';
+    const targetInvoice = payuInvoice || pendingOrder?.invoiceNumber || '';
+
     if (
       window.location.pathname === '/admin' ||
       params.get('portal') === 'admin' ||
@@ -144,29 +159,35 @@ export const App: React.FC = () => {
       params.has('admin')
     ) {
       setCurrentView('admin');
-    } else if ((payuStatus || payuOAuth) && payuOrderNum) {
+    } else if ((payuStatus || payuOAuth) && targetOrderNum) {
       try {
         window.history.replaceState({}, '', '/');
       } catch {}
 
       const verifyAndRestoreOrder = async () => {
-        let restoredOrder: any = null;
-        try {
-          const cached = sessionStorage.getItem('craftique_pending_payu_order');
-          if (cached) restoredOrder = JSON.parse(cached);
-        } catch {}
+        if (payuOAuth === '1' || targetInvoice) {
+          setVerifyingPayu(true);
+          const qs = new URLSearchParams({ order: targetOrderNum });
+          if (targetInvoice) qs.set('invoice', targetInvoice);
+          const maxAttempts = payuStatus === 'failure' ? 1 : 4;
+          let vRes: any = null;
 
-        if (payuOAuth === '1' || payuInvoice) {
-          const qs = new URLSearchParams({ order: payuOrderNum });
-          if (payuInvoice) qs.set('invoice', payuInvoice);
-          const vRes = await fetch(`/api/payment/payu/verify-link?${qs.toString()}`, { cache: 'no-store' })
-            .then(r => (r.ok ? r.json() : null))
-            .catch(() => null);
-          const orderObj = vRes?.order || restoredOrder || {
-            order_number: payuOrderNum,
-            grand_total: restoredOrder?.grand_total || 0,
-            customer_name: restoredOrder?.customer_name || 'Customer',
-            customer_phone: restoredOrder?.customer_phone || '',
+          for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            vRes = await fetch(`/api/payment/payu/verify-link?${qs.toString()}`, { cache: 'no-store' })
+              .then(r => (r.ok ? r.json() : null))
+              .catch(() => null);
+            if (vRes?.verified) break;
+            if (attempt < maxAttempts - 1) {
+              await new Promise(r => setTimeout(r, 2000));
+            }
+          }
+          setVerifyingPayu(false);
+
+          const orderObj = vRes?.order || pendingOrder || {
+            order_number: targetOrderNum,
+            grand_total: pendingOrder?.grand_total || 0,
+            customer_name: pendingOrder?.customer_name || 'Customer',
+            customer_phone: pendingOrder?.customer_phone || '',
             payment_status: vRes?.verified ? 'Verified' : 'Verification Required'
           };
           setActiveCreatedOrder(orderObj as Order);
@@ -174,7 +195,7 @@ export const App: React.FC = () => {
             setPaymentFailureMsg(null);
             setShowPaymentModal(false);
             setShowSuccessModal(true);
-            try { sessionStorage.removeItem('craftique_pending_payu_order'); } catch {}
+            try { localStorage.removeItem('craftique_pending_payu_order'); } catch {}
           } else {
             setPaymentFailureMsg(payuErrMsg || 'PayU payment could not be completed. Please retry via PayU.');
             setShowSuccessModal(false);
@@ -183,16 +204,17 @@ export const App: React.FC = () => {
           return;
         }
 
-        const res = await fetch(`/api/orders/${encodeURIComponent(payuOrderNum)}?t=${Date.now()}`, { cache: 'no-store' })
+        const res = await fetch(`/api/orders/${encodeURIComponent(targetOrderNum)}?t=${Date.now()}`, { cache: 'no-store' })
           .then(r => (r.ok ? r.json() : null))
           .catch(() => null);
-        const orderObj = res?.data || restoredOrder;
+        const orderObj = res?.data || pendingOrder;
         if (orderObj) {
           setActiveCreatedOrder(orderObj);
           if (payuStatus === 'success' && (orderObj.payment_status === 'Verified' || !res?.data)) {
             setPaymentFailureMsg(null);
             setShowPaymentModal(false);
             setShowSuccessModal(true);
+            try { localStorage.removeItem('craftique_pending_payu_order'); } catch {}
           } else {
             setPaymentFailureMsg(payuErrMsg || 'PayU payment could not be completed. Please retry via PayU.');
             setShowSuccessModal(false);
@@ -201,7 +223,7 @@ export const App: React.FC = () => {
         }
       };
 
-      verifyAndRestoreOrder().catch(() => {});
+      verifyAndRestoreOrder().catch(() => setVerifyingPayu(false));
     }
 
     // Owner shortcut: Ctrl+Shift+A or Cmd+Shift+A toggles admin gate
@@ -381,6 +403,11 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-[#FAF7F2] dark:bg-[#121110] flex flex-col text-slate-800 dark:text-stone-100 transition-colors duration-200">
+      {verifyingPayu && (
+        <div className="bg-emerald-700 text-white text-xs font-bold py-2.5 px-4 text-center">
+          Verifying your PayU payment automatically, please wait...
+        </div>
+      )}
       {/* If in Admin view, render AdminLayout */}
       {currentView === 'admin' ? (
         <AdminLayout

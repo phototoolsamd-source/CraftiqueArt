@@ -58,14 +58,15 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
 
       if (json.data.flow === 'oauth' && json.data.paymentLink) {
         try {
-          sessionStorage.setItem(
+          localStorage.setItem(
             'craftique_pending_payu_order',
             JSON.stringify({
               order_number: orderNumber,
               grand_total: cleanAmount,
               customer_name: customerName,
               customer_phone: customerPhone || '',
-              invoiceNumber: json.data.invoiceNumber || ''
+              invoiceNumber: json.data.invoiceNumber || '',
+              createdAt: Date.now()
             })
           );
         } catch {}
@@ -101,7 +102,7 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
     try {
       let pendingInvoice = '';
       try {
-        const saved = sessionStorage.getItem('craftique_pending_payu_order');
+        const saved = localStorage.getItem('craftique_pending_payu_order');
         if (saved) pendingInvoice = JSON.parse(saved)?.invoiceNumber || '';
       } catch {}
 
@@ -112,6 +113,9 @@ export const UpiPaymentModal: React.FC<UpiPaymentModalProps> = ({
       });
       const json = await res.json();
       if (res.ok && json.verified) {
+        try {
+          localStorage.removeItem('craftique_pending_payu_order');
+        } catch {}
         onPaymentSubmitted();
         return;
       }
