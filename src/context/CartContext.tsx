@@ -4,7 +4,7 @@ import { useSettings } from './SettingsContext';
 
 interface CartContextType {
   cart: CartItem[];
-  addToCart: (item: Omit<CartItem, 'cart_item_id'>) => void;
+  addToCart: (item: Omit<CartItem, 'cart_item_id'> & { cart_item_id?: string }) => void;
   updateQuantity: (cartItemId: string, quantity: number) => void;
   removeFromCart: (cartItemId: string) => void;
   clearCart: () => void;
@@ -42,10 +42,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [cart]);
 
-  const addToCart = (item: Omit<CartItem, 'cart_item_id'>) => {
+  const addToCart = (item: Omit<CartItem, 'cart_item_id'> & { cart_item_id?: string }) => {
     const newItem: CartItem = {
       ...item,
-      cart_item_id: `cart-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`
+      cart_item_id: item.cart_item_id || `cart-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`
     };
     setCart(prev => [newItem, ...prev]);
     setIsCartOpen(true);

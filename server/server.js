@@ -232,6 +232,20 @@ app.post('/api/orders', async (req, res) => {
   }
 });
 
+app.patch('/api/orders/:orderNumber/drive-meta', (req, res) => {
+  const { google_drive_folder_id, google_drive_url, google_drive_status } = req.body || {};
+  const order = db.getOrderById(req.params.orderNumber);
+  if (!order) {
+    return res.status(404).json({ success: false, error: 'Order not found' });
+  }
+  const updated = db.updateOrder(req.params.orderNumber, {
+    ...(google_drive_folder_id ? { google_drive_folder_id } : {}),
+    ...(google_drive_url ? { google_drive_url } : {}),
+    ...(google_drive_status ? { google_drive_status } : {})
+  });
+  res.json({ success: true, data: updated });
+});
+
 app.patch('/api/orders/:orderNumber/status', (req, res) => {
   const { order_status, user_email } = req.body;
   const order = db.getOrderById(req.params.orderNumber);

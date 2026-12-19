@@ -22,83 +22,83 @@ import {
 } from 'lucide-react';
 
 const GOOGLE_SCRIPT_TEMPLATE = `/**
- * Craftique Google Drive Order Management Webhook
- * Automatically creates order folder, subfolders & saves customer photos in your Google Drive.
+ * Craftique Google Drive Order Management Webhook (v2 - Photo Frame Studio)
+ * Target Master Folder ID: 1rVBqrxh0YkO7I_n9mtn5tHIcQLd_soGm
  */
+var DEFAULT_MASTER_FOLDER_ID = "1rVBqrxh0YkO7I_n9mtn5tHIcQLd_soGm";
+
 function doGet(e) {
-  return ContentService.createTextOutput(JSON.stringify({ status: "ok", message: "Craftique Google Drive Script Connected!" }))
-    .setMimeType(ContentService.MimeType.JSON);
+  return jsonOut({ status: "ok", message: "Craftique Google Drive Script v2 Connected!", masterFolderId: DEFAULT_MASTER_FOLDER_ID });
+}
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function getOrCreateFolder(parent, name) {
+  var safeName = String(name || "Folder").trim();
+  var it = parent.getFoldersByName(safeName);
+  return it.hasNext() ? it.next() : parent.createFolder(safeName);
+}
+
+function getNestedFolder(rootFolder, pathStr) {
+  if (!pathStr) return rootFolder;
+  var parts = String(pathStr).split("/").filter(function (p) { return p && p.trim().length > 0; });
+  var cur = rootFolder;
+  for (var i = 0; i < parts.length; i++) cur = getOrCreateFolder(cur, parts[i].trim());
+  return cur;
+}
+
+function getMasterFolder(requestedId) {
+  try { return DriveApp.getFolderById(requestedId || DEFAULT_MASTER_FOLDER_ID); }
+  catch (err) { return getOrCreateFolder(DriveApp.getRootFolder(), "Craftique Orders"); }
+}
+
+function findOrCreateOrderFolder(masterFolder, orderNumber, customerName) {
+  var now = new Date();
+  var ordersRoot = getOrCreateFolder(masterFolder, "Orders");
+  var fYear = getOrCreateFolder(ordersRoot, Utilities.formatDate(now, "GMT+5:30", "yyyy"));
+  var fMonth = getOrCreateFolder(fYear, Utilities.formatDate(now, "GMT+5:30", "MM"));
+  var fDay = getOrCreateFolder(fMonth, Utilities.formatDate(now, "GMT+5:30", "dd"));
+  return getOrCreateFolder(fDay, orderNumber + " - " + (customerName || "Customer"));
 }
 
 function doPost(e) {
   try {
-    var data = JSON.parse(e.postData.contents);
-    if (data.action === 'ping') {
-      return ContentService.createTextOutput(JSON.stringify({ status: "ok", message: "Ping successful" }))
-        .setMimeType(ContentService.MimeType.JSON);
+    var data = JSON.parse(e.postData.contents || "{}");
+    var action = data.action || "createOrderFolder";
+    var masterFolder = getMasterFolder(data.master_folder_id);
+    if (action === "ping") {
+      return jsonOut({ status: "ok", message: "Ping successful", masterFolderName: masterFolder.getName(), masterFolderUrl: masterFolder.getUrl() });
     }
-    
-    var orderNumber = data.order_number || ("CRQ-" + Utilities.formatDate(new Date(), "GMT+5:30", "yyyyMMdd-HHmmss"));
-    var customerName = data.customer_name || "Customer";
-    
-    // Find or create "Craftique Orders" master folder in Google Drive
-    var masterFolderName = "Craftique Orders";
-    var masterFolders = DriveApp.getFoldersByName(masterFolderName);
-    var masterFolder = masterFolders.hasNext() ? masterFolders.next() : DriveApp.createFolder(masterFolderName);
-    
     var now = new Date();
-    var yyyy = Utilities.formatDate(now, "GMT+5:30", "yyyy");
-    var mm = Utilities.formatDate(now, "GMT+5:30", "MM");
-    var dd = Utilities.formatDate(now, "GMT+5:30", "dd");
-    
-    function getOrCreate(parent, name) {
-      var it = parent.getFoldersByName(name);
-      return it.hasNext() ? it.next() : parent.createFolder(name);
-    }
-    
-    var fYear = getOrCreate(masterFolder, yyyy);
-    var fMonth = getOrCreate(fYear, mm);
-    var fDay = getOrCreate(fMonth, dd);
-    
-    // Create Order folder: <OrderNumber> - <CustomerName>
-    var orderFolder = fDay.createFolder(orderNumber + " - " + customerName);
-    
-    // Create organized subfolders
-    var photosFolder = orderFolder.createFolder("Uploaded Photos");
-    var designFolder = orderFolder.createFolder("Design Proofs");
-    var infoFolder = orderFolder.createFolder("Customer Details");
-    
-    // Save customer summary file
-    var orderSummary = "Order Number: " + orderNumber + "\\n" +
-      "Customer Name: " + customerName + "\\n" +
-      "Customer Phone: " + (data.customer_phone || "N/A") + "\\n" +
-      "Customer Email: " + (data.customer_email || "N/A") + "\\n" +
-      "Total Amount: INR " + (data.grand_total || 0) + "\\n" +
-      "Total Items: " + (data.items_count || 1) + "\\n" +
-      "Date: " + Utilities.formatDate(now, "GMT+5:30", "dd/MM/yyyy HH:mm:ss");
-    infoFolder.createFile("Order_Info.txt", orderSummary, "text/plain");
-
-    // Save uploaded photos directly into Google Drive
-    if (data.photos && data.photos.length > 0) {
-      for (var i = 0; i < data.photos.length; i++) {
-        var p = data.photos[i];
-        if (p.base64) {
-          var decoded = Utilities.base64Decode(p.base64);
-          var blob = Utilities.newBlob(decoded, p.mimeType || 'image/jpeg', p.filename || ('Photo_' + (i + 1) + '.jpg'));
-          photosFolder.createFile(blob);
+    var orderNumber = data.order_number || ("CRQ-" + Utilities.formatDate(now, "GMT+5:30", "yyyyMMdd-HHmmss"));
+    var customerName = data.customer_name || "Customer";
+    if (action === "createOrderFolder") {
+      var orderFolder = findOrCreateOrderFolder(masterFolder, orderNumber, customerName);
+      var photosFolder = getOrCreateFolder(orderFolder, "Uploaded Photos");
+      getOrCreateFolder(orderFolder, "Design Proofs");
+      var infoFolder = getOrCreateFolder(orderFolder, "Customer Details");
+      var summary = "Order: " + orderNumber + "\\nCustomer: " + customerName + "\\nPhone: " + (data.customer_phone || "N/A") + "\\nEmail: " + (data.customer_email || "N/A") + "\\nTotal: INR " + (data.grand_total || 0);
+      infoFolder.createFile("Order_Info.txt", summary, "text/plain");
+      if (data.photos && data.photos.length > 0) {
+        for (var i = 0; i < data.photos.length; i++) {
+          var p = data.photos[i];
+          if (p.base64) photosFolder.createFile(Utilities.newBlob(Utilities.base64Decode(p.base64), p.mimeType || "image/jpeg", p.filename || ("Photo_" + (i + 1) + ".jpg")));
         }
       }
+      return jsonOut({ status: "ok", folderId: orderFolder.getId(), folderUrl: orderFolder.getUrl() });
     }
-    
-    return ContentService.createTextOutput(JSON.stringify({
-      status: "ok",
-      folderId: orderFolder.getId(),
-      folderUrl: orderFolder.getUrl(),
-      message: "Order folder created successfully!"
-    })).setMimeType(ContentService.MimeType.JSON);
+    if (action === "uploadOrderFile") {
+      var targetFolder = data.folder_id ? DriveApp.getFolderById(data.folder_id) : findOrCreateOrderFolder(masterFolder, orderNumber, customerName);
+      var dest = getNestedFolder(targetFolder, data.subfolder || "Uploaded Photos");
+      var blob = Utilities.newBlob(Utilities.base64Decode(data.base64), data.mimeType || "application/octet-stream", data.filename || ("file_" + Date.now()));
+      var created = dest.createFile(blob);
+      return jsonOut({ status: "ok", fileId: created.getId(), fileUrl: created.getUrl(), folderId: targetFolder.getId(), folderUrl: targetFolder.getUrl() });
+    }
+    return jsonOut({ status: "error", error: "Unknown action: " + action });
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ status: "error", error: err.message }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return jsonOut({ status: "error", error: err.message });
   }
 }`;
 
@@ -110,7 +110,7 @@ export const AdminSettings: React.FC = () => {
     tagline: 'Create. Customize. Print. Cherish.',
     upi_id: 'aksharstudio-3@okisbii',
     whatsapp_number: '916354871446',
-    script_url: 'https://script.google.com/macros/s/AKfycbzRwtwNObuYTQXaZA9sOQW8mfArrfosgT2TqoK-s5w8FtYNYwDl6ZaeauhRD_Nz2cF_/exec',
+    script_url: 'https://script.google.com/macros/s/AKfycbw2SIchIvwh55FhbrHsnGnWGzFtC1fajbQSK7nQD_P7nof9fXJ7lDOvDShhttMZsAfdwQ/exec',
     admin_emails: ['admin@craftique.in'],
     gst_rate: 18,
     shipping_fee: 80,

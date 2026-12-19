@@ -34,10 +34,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   const freeShippingThreshold = settings.free_shipping_threshold || 1500;
 
   const categories = [
-    { name: 'All Products', slug: 'all' },
-    { name: 'Décor', slug: 'decor' },
-    { name: 'Printing Services', slug: 'printing' },
-    { name: 'Customized Gifts', slug: 'customized-products' }
+    { name: 'All Products', slug: 'all', view: 'category' },
+    { name: 'Photo Frames (Live Studio)', slug: 'frames', view: 'frames' },
+    { name: 'Décor', slug: 'decor', view: 'category' },
+    { name: 'Printing Services', slug: 'printing', view: 'category' },
+    { name: 'Customized Gifts', slug: 'customized-products', view: 'category' }
   ];
 
   return (
@@ -181,11 +182,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               <button
                 key={c.slug}
                 onClick={() => {
-                  onNavigate('category', c.slug);
+                  onNavigate(c.view, c.slug);
                 }}
-                className={`py-1 transition-colors hover:text-amber-800 dark:hover:text-amber-400 ${
-                  currentView === 'category' && c.slug === 'all'
+                className={`py-1 transition-colors hover:text-amber-800 dark:hover:text-amber-400 cursor-pointer ${
+                  (c.view === 'frames' && (currentView === 'frames' || currentView === 'frame-designer')) ||
+                  (currentView === 'category' && c.slug === 'all')
                     ? 'text-amber-900 dark:text-amber-400 font-bold border-b-2 border-amber-800 dark:border-amber-500'
+                    : c.view === 'frames'
+                    ? 'text-[#B45309] dark:text-amber-400 font-bold'
                     : 'text-slate-600 dark:text-stone-400'
                 }`}
               >
@@ -227,10 +231,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                 <button
                   key={c.slug}
                   onClick={() => {
-                    onNavigate('category', c.slug);
+                    onNavigate(c.view, c.slug);
                     setMobileMenuOpen(false);
                   }}
-                  className="text-left py-2 px-3 rounded-md text-sm text-slate-700 dark:text-stone-300 hover:bg-amber-50 dark:hover:bg-stone-800 hover:text-amber-900 dark:hover:text-amber-300 font-medium"
+                  className={`text-left py-2 px-3 rounded-md text-sm hover:bg-amber-50 dark:hover:bg-stone-800 hover:text-amber-900 dark:hover:text-amber-300 ${
+                    c.view === 'frames'
+                      ? 'text-[#B45309] dark:text-amber-400 font-bold bg-amber-50/60 dark:bg-amber-950/30'
+                      : 'text-slate-700 dark:text-stone-300 font-medium'
+                  }`}
                 >
                   {c.name}
                 </button>

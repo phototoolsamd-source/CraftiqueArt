@@ -1,0 +1,14 @@
+{
+  "name": "craftique-psd-builder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Builds true 300 DPI layered Photoshop (.psd) files from Craftique Google Drive order folders",
+  "main": "build-psd.js",
+  "scripts": {
+    "build-psd": "node build-psd.js"
+  },
+  "dependencies": {
+    "ag-psd": "^28.1.0",
+    "sharp": "^0.33.5"
+  }
+}

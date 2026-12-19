@@ -129,6 +129,11 @@ export interface CustomizationState {
   event_date?: string;
   venue?: string;
   contact_info?: string;
+  is_custom_frame?: boolean;
+  frame_layout_id?: string;
+  frame_layout_sku?: string;
+  frame_color?: string;
+  frame_quote?: string;
 }
 
 export interface CartItem {

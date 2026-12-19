@@ -1,8 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useCart } from '../../context/CartContext';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
+import { useSettings } from '../../context/SettingsContext';
 import { Order } from '../../types';
-import { X, ShieldCheck, ShoppingBag, ArrowRight, AlertCircle, Sparkles, CheckCircle2, User } from 'lucide-react';
+import { getBundlesForCart, clearFrameBundles } from '../../utils/frameUploadStore';
+import { DriveUploadProgress, uploadFrameBundlesToGoogleDrive } from '../../utils/driveOrderUploader';
+import { X, ShieldCheck, ShoppingBag, ArrowRight, AlertCircle, Sparkles, CheckCircle2, User, UploadCloud } from 'lucide-react';
 
 interface CheckoutModalProps {
   isOpen: boolean;
@@ -19,6 +22,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 }) => {
   const { cart, subtotal, discount, tax, shipping, grandTotal, clearCart } = useCart();
   const { customer, isLoggedIn, addOrderToHistory, updateAddress } = useCustomerAuth();
+  const { settings } = useSettings();
 
   const [customerName, setCustomerName] = useState(customer?.name || '');
   const [customerEmail, setCustomerEmail] = useState(customer?.email || '');
@@ -47,6 +51,7 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [driveProgress, setDriveProgress] = useState<DriveUploadProgress | null>(null);
 
   if (!isOpen) return null;
 
@@ -105,6 +110,24 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
       }
 
       const { data: createdOrder } = await res.json();
+
+      // Upload custom Photo Frame full-res originals + Preview.png + Layout.json directly to Google Drive
+      const frameBundles = getBundlesForCart(cart.map(item => item.cart_item_id));
+      const scriptUrl = settings?.script_url || settings?.google_script_url;
+      if (frameBundles.length > 0 && scriptUrl) {
+        await uploadFrameBundlesToGoogleDrive({
+          scriptUrl,
+          orderNumber: createdOrder.order_number,
+          customerName: customerName.trim(),
+          customerPhone: customerPhone.trim(),
+          customerEmail: createdOrder.customer_email,
+          grandTotal,
+          bundles: frameBundles,
+          onProgress: (p) => setDriveProgress(p)
+        }).catch(() => null);
+        clearFrameBundles();
+      }
+
       clearCart();
       addOrderToHistory(createdOrder);
       if (isLoggedIn && customer) {
@@ -319,6 +342,24 @@ export const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </label>
             </div>
           </div>
+
+          {driveProgress && (
+            <div className="p-3.5 bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800 rounded-2xl space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold text-amber-900 dark:text-amber-200">
+                <span className="flex items-center gap-1.5">
+                  <UploadCloud className="w-4 h-4 text-amber-600 animate-pulse" />
+                  <span>{driveProgress.message}</span>
+                </span>
+                <span>{driveProgress.percent}%</span>
+              </div>
+              <div className="w-full h-2 bg-amber-200/70 dark:bg-stone-800 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-[#B45309] dark:bg-amber-500 transition-all duration-300"
+                  style={{ width: `${driveProgress.percent}%` }}
+                />
+              </div>
+            </div>
+          )}
 
           {errorMsg && (
             <div className="p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200 rounded-xl text-xs flex items-center gap-2">

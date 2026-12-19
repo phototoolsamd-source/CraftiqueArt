@@ -16,6 +16,9 @@ import { OrderTrackingView } from './components/storefront/OrderTrackingView';
 import { CustomerAuthModal } from './components/storefront/CustomerAuthModal';
 import { CustomerOrdersModal } from './components/storefront/CustomerOrdersModal';
 import { ShareProductModal } from './components/storefront/ShareProductModal';
+import { FrameGallerySection } from './components/storefront/FrameGallerySection';
+import { PhotoFrameDesigner } from './components/storefront/PhotoFrameDesigner';
+import { FRAME_LAYOUTS, FrameLayoutDefinition } from './data/frameLayouts';
 
 // Admin components
 import { AdminLayout } from './components/admin/AdminLayout';
@@ -55,9 +58,10 @@ const ORDERED_CATEGORIES = [
 ];
 
 export const App: React.FC = () => {
-  const [currentView, setCurrentView] = useState<'home' | 'product-detail' | 'track' | 'admin'>('home');
+  const [currentView, setCurrentView] = useState<'home' | 'product-detail' | 'frames' | 'frame-designer' | 'track' | 'admin'>('home');
   const [adminTab, setAdminTab] = useState<string>('dashboard');
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [selectedFrameLayout, setSelectedFrameLayout] = useState<FrameLayoutDefinition | null>(FRAME_LAYOUTS[0]);
   const [selectedCategorySlug, setSelectedCategorySlug] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [priceFilter, setPriceFilter] = useState<number>(3000);
@@ -159,6 +163,17 @@ export const App: React.FC = () => {
       params.has('admin')
     ) {
       setCurrentView('admin');
+    } else if (window.location.pathname === '/frames') {
+      setCurrentView('frames');
+    } else if (window.location.pathname.startsWith('/frames/')) {
+      const fSku = decodeURIComponent(window.location.pathname.replace('/frames/', '')).toLowerCase();
+      const matchedFrame = FRAME_LAYOUTS.find(l => l.sku.toLowerCase() === fSku || l.id.toLowerCase() === fSku);
+      if (matchedFrame) {
+        setSelectedFrameLayout(matchedFrame);
+        setCurrentView('frame-designer');
+      } else {
+        setCurrentView('frames');
+      }
     } else if ((payuStatus || payuOAuth) && targetOrderNum) {
       try {
         window.history.replaceState({}, '', '/');
@@ -317,6 +332,10 @@ export const App: React.FC = () => {
       setSelectedCategorySlug(param || 'all');
       handleBackToCollections();
       window.scrollTo({ top: 400, behavior: 'smooth' });
+    } else if (view === 'frames') {
+      setCurrentView('frames');
+      try { window.history.pushState({}, '', '/frames'); } catch {}
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     } else if (view === 'track') {
       if (param) setTrackingOrderNumber(param);
       setCurrentView('track');
@@ -328,6 +347,13 @@ export const App: React.FC = () => {
     } else if (view === 'home') {
       handleBackToCollections();
     }
+  };
+
+  const handleSelectFrameLayout = (layout: FrameLayoutDefinition) => {
+    setSelectedFrameLayout(layout);
+    setCurrentView('frame-designer');
+    try { window.history.pushState({ frameSku: layout.sku }, '', `/frames/${encodeURIComponent(layout.sku)}`); } catch {}
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSelectProduct = (product: Product) => {
@@ -465,6 +491,9 @@ export const App: React.FC = () => {
                   }}
                 />
 
+                {/* Live Interactive Photo Frame Studio Section (15 Layouts) */}
+                <FrameGallerySection onSelectLayout={handleSelectFrameLayout} compact />
+
                 {/* Catalog Products Section with Left Sidebar & Widescreen Grid */}
                 <section id="catalog-section" className="py-10 w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
                   <div className="flex flex-col lg:flex-row items-start gap-8">
@@ -564,6 +593,23 @@ export const App: React.FC = () => {
                   onShare={(prod) => setSharingProduct(prod)}
                 />
               </div>
+            )}
+
+            {/* Photo Frames Full Gallery View */}
+            {currentView === 'frames' && (
+              <FrameGallerySection onSelectLayout={handleSelectFrameLayout} />
+            )}
+
+            {/* Live Interactive Photo Frame Designer View */}
+            {currentView === 'frame-designer' && selectedFrameLayout && (
+              <PhotoFrameDesigner
+                initialLayout={selectedFrameLayout}
+                onBack={() => {
+                  setCurrentView('frames');
+                  try { window.history.pushState({}, '', '/frames'); } catch {}
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
             )}
 
             {/* Order Tracking View */}
