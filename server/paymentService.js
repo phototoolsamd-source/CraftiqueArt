@@ -233,23 +233,40 @@ class PaymentService {
     }
 
     const result = data?.result || data || {};
-    const status = String(result.status || result.paymentStatus || '').toLowerCase();
-    const totalAmountPaid = Number(result.totalAmountPaid || result.amountCollected || result.amountReceived || 0);
-    const subAmount = Number(result.subAmount || result.totalAmount || 0);
+    const statuses = [result.paymentStatus, result.status, result.amountStatus]
+      .filter(Boolean)
+      .map(s => String(s).trim().toLowerCase());
+    const totalAmountPaid = Number(
+      result.totalAmountCollected ??
+        result.summary?.totalRevenue ??
+        result.totalAmountPaid ??
+        result.amountCollected ??
+        result.amountReceived ??
+        0
+    );
+    const subAmount = Number(result.subAmount || result.totalAmount || result.amount || 0);
     const txns = Array.isArray(result.transactions) ? result.transactions : [];
     const hasPaidTxn = txns.some(t =>
-      ['paid', 'captured', 'success', 'completed', 'settled'].includes(String(t?.status || '').toLowerCase())
+      ['paid', 'captured', 'success', 'completed', 'settled', 'fully_paid'].includes(
+        String(t?.status || '').trim().toLowerCase()
+      )
     );
     const paid =
-      ['paid', 'captured', 'success', 'completed', 'settled'].includes(status) ||
+      statuses.some(s =>
+        ['paid', 'captured', 'success', 'completed', 'settled', 'fully_paid'].includes(s)
+      ) ||
       hasPaidTxn ||
       (totalAmountPaid > 0 && subAmount > 0 && totalAmountPaid >= subAmount - 1);
 
     const firstTxn = Array.isArray(result.transactions) && result.transactions.length > 0 ? result.transactions[0] : {};
+    const displayStatus =
+      result.paymentStatus && String(result.paymentStatus).toLowerCase() !== 'unpaid'
+        ? result.paymentStatus
+        : result.status || result.amountStatus || 'unknown';
     return {
       ok: true,
       paid,
-      status: result.status || 'unknown',
+      status: displayStatus,
       totalAmountPaid,
       subAmount,
       mihpayid: String(firstTxn?.mihpayid || firstTxn?.payuId || result?.mihpayid || ''),
