@@ -91,6 +91,24 @@ function getBgColors(theme) {
 }
 
 async function buildBackgroundLayer(theme, W, H) {
+  const bgAssetPath = path.resolve(__dirname, '..', '..', 'public', 'frame-assets', 'bg', `${theme}.jpg`);
+  if (fs.existsSync(bgAssetPath)) {
+    const { data, info } = await sharp(bgAssetPath)
+      .resize(W, H, { fit: 'cover', position: 'center' })
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    return {
+      name: `Background_Artwork (${theme})`,
+      left: 0,
+      top: 0,
+      imageData: {
+        width: info.width,
+        height: info.height,
+        data: new Uint8ClampedArray(data.buffer, data.byteOffset, data.byteLength)
+      }
+    };
+  }
   const [c1, c2] = getBgColors(theme);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
     <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs>

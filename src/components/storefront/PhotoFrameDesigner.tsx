@@ -6,11 +6,18 @@ import {
   FrameDesignTextValues,
   FrameLayoutDefinition,
   SlotPhotoTransform,
+  THEME_BG_IMAGES,
   createDefaultSlotTransforms,
   getDefaultTextValues,
-  getFrameSizesForLayout
+  getFrameSizesForLayout,
+  getSamplePhotoUrlsForLayout
 } from '../../data/frameLayouts';
-import { hitTestFrameSlot, renderFrameToCanvas } from '../../utils/frameCanvasRenderer';
+import {
+  hitTestFrameSlot,
+  loadCachedImage,
+  renderFrameToCanvas,
+  waitForFrameFonts
+} from '../../utils/frameCanvasRenderer';
 import { StoredFrameOriginalFile, saveFrameBundle } from '../../utils/frameUploadStore';
 import { useCart } from '../../context/CartContext';
 import { UploadedPhotoInfo } from '../../types';
@@ -72,6 +79,10 @@ export const PhotoFrameDesigner: React.FC<PhotoFrameDesignerProps> = ({
   const [notes, setNotes] = useState<string>('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [addedToast, setAddedToast] = useState(false);
+  const [bgImage, setBgImage] = useState<HTMLImageElement | null>(null);
+  const [fontsLoaded, setFontsLoaded] = useState(false);
+  const [showSampleOverlay, setShowSampleOverlay] = useState(false);
+  const [sampleImages, setSampleImages] = useState<Record<string, HTMLImageElement | undefined>>({});
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const bulkFileInputRef = useRef<HTMLInputElement>(null);
@@ -116,13 +127,38 @@ export const PhotoFrameDesigner: React.FC<PhotoFrameDesignerProps> = ({
     setErrorMsg(null);
   };
 
+  // Load Google Fonts & current layout's real studio background texture
+  useEffect(() => {
+    let active = true;
+    waitForFrameFonts().then(() => { if (active) setFontsLoaded(true); });
+    const bgUrl = THEME_BG_IMAGES[layout.theme];
+    if (bgUrl) {
+      loadCachedImage(bgUrl).then(img => { if (active) setBgImage(img); });
+    } else {
+      setBgImage(null);
+    }
+    const sampleUrls = getSamplePhotoUrlsForLayout(layout);
+    const ids = Object.keys(sampleUrls);
+    Promise.all(ids.map(id => loadCachedImage(sampleUrls[id]))).then(loaded => {
+      if (!active) return;
+      const map: Record<string, HTMLImageElement | undefined> = {};
+      ids.forEach((id, i) => { if (loaded[i]) map[id] = loaded[i]!; });
+      setSampleImages(map);
+    });
+    return () => { active = false; };
+  }, [layout.id, layout.theme]);
+
   // Re-render live canvas whenever state changes
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const imgMap: Record<string, HTMLImageElement | undefined> = {};
-    Object.values(slotPhotos).forEach(entry => {
-      imgMap[entry.slotId] = entry.imageEl;
+    layout.slots.forEach(s => {
+      if (slotPhotos[s.id]) {
+        imgMap[s.id] = slotPhotos[s.id].imageEl;
+      } else if (showSampleOverlay && sampleImages[s.id]) {
+        imgMap[s.id] = sampleImages[s.id];
+      }
     });
 
     const isLandscape = layout.orientation === 'landscape';
@@ -137,13 +173,14 @@ export const PhotoFrameDesigner: React.FC<PhotoFrameDesignerProps> = ({
       transforms,
       textValues,
       frameColor,
+      bgImage,
       showOuterFrame: true,
-      activeSlotId,
-      showPlaceholders: true,
+      activeSlotId: showSampleOverlay ? null : activeSlotId,
+      showPlaceholders: !showSampleOverlay,
       widthPx: wPx,
       heightPx: hPx
     });
-  }, [layout, selectedSize, slotPhotos, transforms, textValues, frameColor, activeSlotId]);
+  }, [layout, selectedSize, slotPhotos, transforms, textValues, frameColor, activeSlotId, bgImage, fontsLoaded, showSampleOverlay, sampleImages]);
 
   const loadImageFile = (slotId: string, file: File): Promise<SlotPhotoEntry> => {
     return new Promise((resolve, reject) => {
@@ -329,6 +366,7 @@ export const PhotoFrameDesigner: React.FC<PhotoFrameDesignerProps> = ({
       transforms,
       textValues,
       frameColor,
+      bgImage,
       showOuterFrame: Boolean(watermark),
       activeSlotId: null,
       showPlaceholders: false,
@@ -378,6 +416,7 @@ export const PhotoFrameDesigner: React.FC<PhotoFrameDesignerProps> = ({
       transforms,
       textValues,
       frameColor,
+      bgImage,
       showOuterFrame: true,
       showPlaceholders: false,
       widthPx: isLand ? 420 : Math.round(420 * aspect),
@@ -542,15 +581,30 @@ export const PhotoFrameDesigner: React.FC<PhotoFrameDesignerProps> = ({
                   {layout.name}
                 </h1>
               </div>
-              <button
-                type="button"
-                onClick={handleDownloadSamplePreview}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-300 dark:border-stone-700 hover:bg-slate-50 dark:hover:bg-stone-800 text-slate-700 dark:text-stone-200 cursor-pointer"
-                title="Download low-res sample preview image"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Sample Preview</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowSampleOverlay(v => !v)}
+                  className={`inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-colors cursor-pointer ${
+                    showSampleOverlay
+                      ? 'bg-amber-600 text-white border-amber-600'
+                      : 'border-amber-300 dark:border-amber-700 bg-amber-50/70 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 hover:bg-amber-100'
+                  }`}
+                  title="Toggle finished sample look for empty slots"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{showSampleOverlay ? 'Hide Sample' : 'Sample Look'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDownloadSamplePreview}
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border border-slate-300 dark:border-stone-700 hover:bg-slate-50 dark:hover:bg-stone-800 text-slate-700 dark:text-stone-200 cursor-pointer"
+                  title="Download low-res sample preview image"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Download</span>
+                </button>
+              </div>
             </div>
 
             {/* Canvas Container */}

@@ -32,16 +32,79 @@ export interface FrameColorOption {
   id: FrameColorId;
   name: string;
   outerColor: string;
+  highlightColor: string;
+  shadowColor: string;
   innerAccent: string;
   swatch: string;
 }
 
 export const FRAME_COLOR_OPTIONS: FrameColorOption[] = [
-  { id: 'black', name: 'Classic Matte Black', outerColor: '#171717', innerAccent: '#2b2b2b', swatch: '#171717' },
-  { id: 'white', name: 'Gallery White', outerColor: '#f5f5f4', innerAccent: '#d6d3d1', swatch: '#f5f5f4' },
-  { id: 'walnut', name: 'Warm Walnut Wood', outerColor: '#5c3a21', innerAccent: '#825432', swatch: '#6b4226' },
-  { id: 'gold', name: 'Antique Gold', outerColor: '#b08935', innerAccent: '#e2c574', swatch: '#c59b38' }
+  {
+    id: 'black',
+    name: 'Classic Matte Black',
+    outerColor: '#1a1a1d',
+    highlightColor: '#3a3a40',
+    shadowColor: '#09090b',
+    innerAccent: '#3f3f46',
+    swatch: '#1a1a1d'
+  },
+  {
+    id: 'white',
+    name: 'Gallery White',
+    outerColor: '#f5f3ef',
+    highlightColor: '#ffffff',
+    shadowColor: '#d1cbc2',
+    innerAccent: '#e2dcd3',
+    swatch: '#f5f3ef'
+  },
+  {
+    id: 'walnut',
+    name: 'Warm Walnut Wood',
+    outerColor: '#5c3820',
+    highlightColor: '#8d5b37',
+    shadowColor: '#361e0f',
+    innerAccent: '#9b6a43',
+    swatch: '#6b4226'
+  },
+  {
+    id: 'gold',
+    name: 'Antique Gold',
+    outerColor: '#a67f2e',
+    highlightColor: '#ebd082',
+    shadowColor: '#694d13',
+    innerAccent: '#d9b556',
+    swatch: '#c59b38'
+  }
 ];
+
+/** Real studio-grade watercolor / velvet / gold-foil / nursery background artwork */
+export const THEME_BG_IMAGES: Partial<Record<FrameThemeId, string>> = {
+  sparkle_dark: '/frame-assets/bg/sparkle_dark.jpg',
+  ivory_floral: '/frame-assets/bg/ivory_floral.jpg',
+  cream_pastel_hex: '/frame-assets/bg/cream_pastel_hex.jpg',
+  starry_night: '/frame-assets/bg/starry_night.jpg',
+  floral_calendar: '/frame-assets/bg/floral_calendar.jpg',
+  charcoal_gold: '/frame-assets/bg/charcoal_gold.jpg',
+  blossom_pink: '/frame-assets/bg/blossom_pink.jpg',
+  family_white: '/frame-assets/bg/family_white.jpg',
+  baby_blue: '/frame-assets/bg/baby_blue.jpg',
+  baby_pink: '/frame-assets/bg/baby_pink.jpg',
+  sweet_heart: '/frame-assets/bg/sweet_heart.jpg'
+};
+
+/** Local high-res sample photos used ONLY for finished showcase thumbnails & optional "Preview Sample" toggle */
+export const SAMPLE_PHOTO_POOL = {
+  couple1: '/frame-assets/samples/couple-1.jpg',
+  couple2: '/frame-assets/samples/couple-2.jpg',
+  couple3: '/frame-assets/samples/couple-3.jpg',
+  couple4: '/frame-assets/samples/couple-4.jpg',
+  birthday1: '/frame-assets/samples/birthday-1.jpg',
+  birthday2: '/frame-assets/samples/birthday-2.jpg',
+  family1: '/frame-assets/samples/family-1.jpg',
+  family2: '/frame-assets/samples/family-2.jpg',
+  baby1: '/frame-assets/samples/baby-parents.jpg',
+  babyFun: '/frame-assets/samples/baby-1.jpg'
+};
 
 export interface FrameSizePrice {
   id: string;
@@ -80,6 +143,7 @@ export interface FramePhotoSlot {
   borderColor?: string;
   cornerRadius?: number; // normalized fraction of slot min-side
   shadow?: boolean;
+  tape?: boolean; // adds translucent craft tape accent on polaroids
   zIndex?: number;
 }
 
@@ -180,21 +244,21 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
     id: 'pf-01-sparkle-bday',
     sku: 'CRQ-PF-01',
     name: 'Golden Sparkle Birthday Frame',
-    shortName: 'Sparkle Birthday (4 Photos)',
-    subtitle: 'Dark gold-sparkle backdrop with ribbon header, 3 vertical slots & tilted feature photo.',
+    shortName: 'Sparkle Birthday (4)',
+    subtitle: 'Black velvet & champagne-gold roses with foil header, polaroid hero & 3 gold-trimmed memories.',
     orientation: 'portrait',
     theme: 'sparkle_dark',
     categories: ['collage', 'birthday'],
     photoCount: 4,
-    defaultFrameColor: 'black',
+    defaultFrameColor: 'gold',
     accentColor: '#f5c451',
     featured: true,
     popular: true,
     slots: [
-      { id: 'slot-1', label: 'Hero Photo (Left)', x: 0.07, y: 0.28, w: 0.48, h: 0.41, shape: 'polaroid', rotation: -3, borderColor: '#fffaf0', borderWidth: 0.012, shadow: true, zIndex: 2 },
-      { id: 'slot-2', label: 'Side Photo 1', x: 0.61, y: 0.14, w: 0.31, h: 0.20, shape: 'rounded', rotation: 1.5, borderColor: '#f5c451', borderWidth: 0.006, cornerRadius: 0.06, shadow: true, zIndex: 1 },
-      { id: 'slot-3', label: 'Side Photo 2', x: 0.61, y: 0.37, w: 0.31, h: 0.20, shape: 'rounded', rotation: -1.5, borderColor: '#f5c451', borderWidth: 0.006, cornerRadius: 0.06, shadow: true, zIndex: 1 },
-      { id: 'slot-4', label: 'Side Photo 3', x: 0.61, y: 0.60, w: 0.31, h: 0.20, shape: 'rounded', rotation: 1, borderColor: '#f5c451', borderWidth: 0.006, cornerRadius: 0.06, shadow: true, zIndex: 1 }
+      { id: 'slot-1', label: 'Hero Polaroid', x: 0.065, y: 0.275, w: 0.495, h: 0.47, shape: 'polaroid', rotation: -3, borderColor: '#fffdf7', shadow: true, tape: true, zIndex: 3 },
+      { id: 'slot-2', label: 'Memory 1', x: 0.625, y: 0.135, w: 0.305, h: 0.205, shape: 'rounded', rotation: 2, borderColor: '#e7c671', borderWidth: 0.008, cornerRadius: 0.05, shadow: true, zIndex: 2 },
+      { id: 'slot-3', label: 'Memory 2', x: 0.615, y: 0.365, w: 0.305, h: 0.205, shape: 'rounded', rotation: -1.8, borderColor: '#e7c671', borderWidth: 0.008, cornerRadius: 0.05, shadow: true, zIndex: 2 },
+      { id: 'slot-4', label: 'Memory 3', x: 0.625, y: 0.595, w: 0.305, h: 0.205, shape: 'rounded', rotation: 1.5, borderColor: '#e7c671', borderWidth: 0.008, cornerRadius: 0.05, shadow: true, zIndex: 2 }
     ],
     textConfig: {
       showEventDropdown: true,
@@ -202,8 +266,8 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
       eventOptions: DEFAULT_EVENTS,
       showName: true,
       nameLabel: 'Name / Title',
-      namePlaceholder: 'e.g. Priya',
-      defaultName: 'My Love',
+      namePlaceholder: 'e.g. Ananya',
+      defaultName: 'Ananya',
       showDate: true,
       dateLabel: 'Event Date',
       defaultDate: '2026-08-15',
@@ -214,28 +278,29 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
     }
   },
 
-  // 2. Floral Central Portrait Collage (7 photos)
+  // 2. Floral Central Portrait Collage (7 photos - balanced non-overlapping grid)
   {
     id: 'pf-02-central-collage',
     sku: 'CRQ-PF-02',
-    name: 'Floral Central Portrait Collage',
-    shortName: 'Central Collage (7 Photos)',
-    subtitle: 'Soft ivory floral canvas with 1 large center portrait surrounded by 6 cherished snapshots.',
+    name: 'Ivory Rose Central Collage',
+    shortName: 'Rose Collage (8)',
+    subtitle: 'Hand-painted blush roses on cotton paper framing 1 center hero portrait & 7 balanced snapshots.',
     orientation: 'portrait',
     theme: 'ivory_floral',
     categories: ['collage', 'birthday', 'anniversary'],
-    photoCount: 7,
-    defaultFrameColor: 'black',
+    photoCount: 8,
+    defaultFrameColor: 'walnut',
     accentColor: '#b45309',
     popular: true,
     slots: [
-      { id: 'slot-1', label: 'Top Left', x: 0.07, y: 0.14, w: 0.26, h: 0.19, shape: 'rounded', borderColor: '#ffffff', borderWidth: 0.008, cornerRadius: 0.06, shadow: true, zIndex: 1 },
-      { id: 'slot-2', label: 'Top Center', x: 0.37, y: 0.11, w: 0.26, h: 0.18, shape: 'rounded', borderColor: '#ffffff', borderWidth: 0.008, cornerRadius: 0.06, shadow: true, zIndex: 1 },
-      { id: 'slot-3', label: 'Top Right', x: 0.67, y: 0.14, w: 0.26, h: 0.19, shape: 'rounded', borderColor: '#ffffff', borderWidth: 0.008, cornerRadius: 0.06, shadow: true, zIndex: 1 },
-      { id: 'slot-4', label: 'Center Hero', x: 0.27, y: 0.31, w: 0.46, h: 0.37, shape: 'rounded', borderColor: '#d4a373', borderWidth: 0.012, cornerRadius: 0.06, shadow: true, zIndex: 3 },
-      { id: 'slot-5', label: 'Bottom Left', x: 0.07, y: 0.38, w: 0.22, h: 0.25, shape: 'rounded', rotation: -3, borderColor: '#ffffff', borderWidth: 0.008, cornerRadius: 0.05, shadow: true, zIndex: 2 },
-      { id: 'slot-6', label: 'Bottom Right', x: 0.71, y: 0.38, w: 0.22, h: 0.25, shape: 'rounded', rotation: 3, borderColor: '#ffffff', borderWidth: 0.008, cornerRadius: 0.05, shadow: true, zIndex: 2 },
-      { id: 'slot-7', label: 'Feature Below', x: 0.35, y: 0.65, w: 0.30, h: 0.14, shape: 'rounded', borderColor: '#ffffff', borderWidth: 0.008, cornerRadius: 0.06, shadow: true, zIndex: 2 }
+      { id: 'slot-1', label: 'Top Left', x: 0.075, y: 0.145, w: 0.265, h: 0.18, shape: 'rounded', borderColor: '#ffffff', borderWidth: 0.009, cornerRadius: 0.04, shadow: true },
+      { id: 'slot-2', label: 'Top Center', x: 0.3675, y: 0.145, w: 0.265, h: 0.18, shape: 'rounded', borderColor: '#ffffff', borderWidth: 0.009, cornerRadius: 0.04, shadow: true },
+      { id: 'slot-3', label: 'Top Right', x: 0.66, y: 0.145, w: 0.265, h: 0.18, shape: 'rounded', borderColor: '#ffffff', borderWidth: 0.009, cornerRadius: 0.04, shadow: true },
+      { id: 'slot-4', label: 'Center Hero', x: 0.31, y: 0.345, w: 0.38, h: 0.43, shape: 'rounded', borderColor: '#e0c097', borderWidth: 0.012, cornerRadius: 0.04, shadow: true, zIndex: 3 },
+      { id: 'slot-5', label: 'Left Side', x: 0.075, y: 0.355, w: 0.21, h: 0.205, shape: 'rounded', borderColor: '#ffffff', borderWidth: 0.009, cornerRadius: 0.04, shadow: true },
+      { id: 'slot-6', label: 'Right Side', x: 0.715, y: 0.355, w: 0.21, h: 0.205, shape: 'rounded', borderColor: '#ffffff', borderWidth: 0.009, cornerRadius: 0.04, shadow: true },
+      { id: 'slot-7', label: 'Bottom Left', x: 0.075, y: 0.58, w: 0.21, h: 0.195, shape: 'rounded', borderColor: '#ffffff', borderWidth: 0.009, cornerRadius: 0.04, shadow: true },
+      { id: 'slot-8', label: 'Bottom Right', x: 0.715, y: 0.58, w: 0.21, h: 0.195, shape: 'rounded', borderColor: '#ffffff', borderWidth: 0.009, cornerRadius: 0.04, shadow: true }
     ],
     textConfig: {
       showEventDropdown: true,
@@ -244,7 +309,7 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
       showName: true,
       nameLabel: 'Name',
       namePlaceholder: 'e.g. Rohan',
-      defaultName: 'Rohan',
+      defaultName: 'Priya',
       showDate: true,
       dateLabel: 'Date',
       defaultDate: '2026-09-10',
@@ -259,9 +324,9 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
   {
     id: 'pf-03-hexagon-honeycomb',
     sku: 'CRQ-PF-03',
-    name: 'Honeycomb Hexagon Collage',
-    shortName: 'Hexagon Collage (9 Photos)',
-    subtitle: 'Botanical pastel canvas featuring a geometric honeycomb cluster of 9 hexagon photos.',
+    name: 'Peony Honeycomb Hexagon Collage',
+    shortName: 'Hexagon Collage (9)',
+    subtitle: 'Watercolor peach peonies on cream linen with a gold-rimmed 9-hexagon honeycomb cluster.',
     orientation: 'portrait',
     theme: 'cream_pastel_hex',
     categories: ['collage', 'anniversary'],
@@ -270,15 +335,15 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
     accentColor: '#92400e',
     featured: true,
     slots: [
-      { id: 'slot-1', label: 'Hex 1 (Top Left)', x: 0.12, y: 0.16, w: 0.24, h: 0.21, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
-      { id: 'slot-2', label: 'Hex 2 (Top Center)', x: 0.38, y: 0.16, w: 0.24, h: 0.21, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
-      { id: 'slot-3', label: 'Hex 3 (Top Right)', x: 0.64, y: 0.16, w: 0.24, h: 0.21, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
-      { id: 'slot-4', label: 'Hex 4 (Mid Left)', x: 0.06, y: 0.34, w: 0.22, h: 0.19, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
-      { id: 'slot-5', label: 'Hex 5 (Center Hero)', x: 0.30, y: 0.33, w: 0.40, h: 0.31, shape: 'hexagon', borderColor: '#d97706', borderWidth: 0.011, shadow: true, zIndex: 2 },
-      { id: 'slot-6', label: 'Hex 6 (Mid Right)', x: 0.72, y: 0.34, w: 0.22, h: 0.19, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
-      { id: 'slot-7', label: 'Hex 7 (Bottom Left)', x: 0.12, y: 0.56, w: 0.24, h: 0.21, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
-      { id: 'slot-8', label: 'Hex 8 (Bottom Center)', x: 0.38, y: 0.62, w: 0.24, h: 0.18, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
-      { id: 'slot-9', label: 'Hex 9 (Bottom Right)', x: 0.64, y: 0.56, w: 0.24, h: 0.21, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true }
+      { id: 'slot-1', label: 'Hex 1', x: 0.145, y: 0.175, w: 0.225, h: 0.195, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
+      { id: 'slot-2', label: 'Hex 2', x: 0.388, y: 0.155, w: 0.225, h: 0.195, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
+      { id: 'slot-3', label: 'Hex 3', x: 0.63, y: 0.175, w: 0.225, h: 0.195, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
+      { id: 'slot-4', label: 'Hex 4', x: 0.06, y: 0.36, w: 0.215, h: 0.185, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
+      { id: 'slot-5', label: 'Center Hero', x: 0.30, y: 0.345, w: 0.40, h: 0.305, shape: 'hexagon', borderColor: '#d4a34c', borderWidth: 0.012, shadow: true, zIndex: 3 },
+      { id: 'slot-6', label: 'Hex 6', x: 0.725, y: 0.36, w: 0.215, h: 0.185, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
+      { id: 'slot-7', label: 'Hex 7', x: 0.145, y: 0.56, w: 0.225, h: 0.195, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
+      { id: 'slot-8', label: 'Hex 8', x: 0.388, y: 0.635, w: 0.225, h: 0.18, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true },
+      { id: 'slot-9', label: 'Hex 9', x: 0.63, y: 0.56, w: 0.225, h: 0.195, shape: 'hexagon', borderColor: '#fdfbf7', borderWidth: 0.009, shadow: true }
     ],
     textConfig: {
       showEventDropdown: true,
@@ -303,8 +368,8 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
     id: 'pf-04-grid-2x2',
     sku: 'CRQ-PF-04',
     name: 'Classic 2×2 Minimal Grid',
-    shortName: '2×2 Grid (4 Photos)',
-    subtitle: 'Clean museum white mat featuring a balanced 2×2 grid with crisp typography below.',
+    shortName: '2×2 Grid (4)',
+    subtitle: 'Museum-grade warm cotton mat featuring a crisp 2×2 grid with delicate hairline borders.',
     orientation: 'portrait',
     theme: 'minimal_white',
     categories: ['collage', 'birthday'],
@@ -312,10 +377,10 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
     defaultFrameColor: 'black',
     accentColor: '#1f2937',
     slots: [
-      { id: 'slot-1', label: 'Top Left', x: 0.08, y: 0.07, w: 0.40, h: 0.36, shape: 'rounded', cornerRadius: 0.02, borderColor: '#e5e7eb', borderWidth: 0.004 },
-      { id: 'slot-2', label: 'Top Right', x: 0.52, y: 0.07, w: 0.40, h: 0.36, shape: 'rounded', cornerRadius: 0.02, borderColor: '#e5e7eb', borderWidth: 0.004 },
-      { id: 'slot-3', label: 'Bottom Left', x: 0.08, y: 0.46, w: 0.40, h: 0.36, shape: 'rounded', cornerRadius: 0.02, borderColor: '#e5e7eb', borderWidth: 0.004 },
-      { id: 'slot-4', label: 'Bottom Right', x: 0.52, y: 0.46, w: 0.40, h: 0.36, shape: 'rounded', cornerRadius: 0.02, borderColor: '#e5e7eb', borderWidth: 0.004 }
+      { id: 'slot-1', label: 'Top Left', x: 0.085, y: 0.075, w: 0.402, h: 0.36, shape: 'rounded', cornerRadius: 0.018, borderColor: '#ffffff', borderWidth: 0.006, shadow: true },
+      { id: 'slot-2', label: 'Top Right', x: 0.513, y: 0.075, w: 0.402, h: 0.36, shape: 'rounded', cornerRadius: 0.018, borderColor: '#ffffff', borderWidth: 0.006, shadow: true },
+      { id: 'slot-3', label: 'Bottom Left', x: 0.085, y: 0.455, w: 0.402, h: 0.36, shape: 'rounded', cornerRadius: 0.018, borderColor: '#ffffff', borderWidth: 0.006, shadow: true },
+      { id: 'slot-4', label: 'Bottom Right', x: 0.513, y: 0.455, w: 0.402, h: 0.36, shape: 'rounded', cornerRadius: 0.018, borderColor: '#ffffff', borderWidth: 0.006, shadow: true }
     ],
     textConfig: {
       showEventDropdown: true,
@@ -337,16 +402,16 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
     id: 'pf-05-gallery-single',
     sku: 'CRQ-PF-05',
     name: 'Gallery Border Single Portrait',
-    shortName: 'Gallery Single (1 Photo)',
-    subtitle: 'Timeless portrait photo framed in a crisp white gallery mat with bottom wish strip.',
+    shortName: 'Gallery Single (1)',
+    subtitle: 'Timeless museum portrait inside a warm bevel mat board with royal calligraphy below.',
     orientation: 'portrait',
     theme: 'gallery_border',
     categories: ['single', 'birthday'],
     photoCount: 1,
     defaultFrameColor: 'black',
-    accentColor: '#b91c1c',
+    accentColor: '#9f1239',
     slots: [
-      { id: 'slot-1', label: 'Main Portrait Photo', x: 0.08, y: 0.07, w: 0.84, h: 0.74, shape: 'rect', borderColor: '#e5e7eb', borderWidth: 0.005, shadow: true }
+      { id: 'slot-1', label: 'Main Portrait', x: 0.09, y: 0.075, w: 0.82, h: 0.725, shape: 'rect', borderColor: '#ffffff', borderWidth: 0.007, shadow: true }
     ],
     textConfig: {
       showEventDropdown: true,
@@ -367,18 +432,18 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
   {
     id: 'pf-06-bokeh-couple',
     sku: 'CRQ-PF-06',
-    name: 'Warm Bokeh Couple Portrait',
-    shortName: 'Couple Bokeh (1 Photo)',
-    subtitle: 'Full-bleed portrait with a warm golden glow fade and elegant couple names + date.',
+    name: 'Golden Hour Couple Portrait',
+    shortName: 'Couple Bokeh (1)',
+    subtitle: 'Full-bleed cinematic portrait with warm golden vignette fade, glowing serif names & date.',
     orientation: 'portrait',
     theme: 'warm_bokeh',
     categories: ['single', 'anniversary'],
     photoCount: 1,
-    defaultFrameColor: 'black',
+    defaultFrameColor: 'gold',
     accentColor: '#fbbf24',
     popular: true,
     slots: [
-      { id: 'slot-1', label: 'Couple / Portrait Photo', x: 0.0, y: 0.0, w: 1.0, h: 1.0, shape: 'rect' }
+      { id: 'slot-1', label: 'Couple / Portrait', x: 0.0, y: 0.0, w: 1.0, h: 1.0, shape: 'rect' }
     ],
     textConfig: {
       showEventDropdown: true,
@@ -398,31 +463,32 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
     }
   },
 
-  // 7. Monochrome 3x3 Grid + Color Hero Overlay (10 photos)
+  // 7. Monochrome 8-Tile Ring + Vibrant Color Hero (9 photos - ZERO hidden slots!)
   {
     id: 'pf-07-bw-grid-hero',
     sku: 'CRQ-PF-07',
-    name: 'B&W Grid + Color Hero Portrait',
-    shortName: 'B&W Grid Hero (10 Photos)',
-    subtitle: '9 artistic black-and-white memories behind 1 vibrant full-color hero portrait.',
+    name: 'Monochrome Ring + Color Hero',
+    shortName: 'B&W Hero Grid (9)',
+    subtitle: '8 artistic black-and-white border memories surrounding 1 bold full-color centerpiece portrait.',
     orientation: 'portrait',
     theme: 'monochrome_grid',
     categories: ['collage', 'anniversary', 'birthday'],
-    photoCount: 10,
+    photoCount: 9,
     defaultFrameColor: 'black',
     accentColor: '#f59e0b',
     featured: true,
     slots: [
-      { id: 'slot-1', label: 'Hero Color Photo (Front)', x: 0.23, y: 0.22, w: 0.54, h: 0.52, shape: 'rounded', borderColor: '#ffffff', borderWidth: 0.015, cornerRadius: 0.04, shadow: true, zIndex: 5 },
-      { id: 'slot-2', label: 'B&W Bg 1', x: 0.02, y: 0.02, w: 0.31, h: 0.28, shape: 'rect', grayscale: true, borderColor: '#111827', borderWidth: 0.005 },
-      { id: 'slot-3', label: 'B&W Bg 2', x: 0.345, y: 0.02, w: 0.31, h: 0.28, shape: 'rect', grayscale: true, borderColor: '#111827', borderWidth: 0.005 },
-      { id: 'slot-4', label: 'B&W Bg 3', x: 0.67, y: 0.02, w: 0.31, h: 0.28, shape: 'rect', grayscale: true, borderColor: '#111827', borderWidth: 0.005 },
-      { id: 'slot-5', label: 'B&W Bg 4', x: 0.02, y: 0.31, w: 0.31, h: 0.28, shape: 'rect', grayscale: true, borderColor: '#111827', borderWidth: 0.005 },
-      { id: 'slot-6', label: 'B&W Bg 5', x: 0.345, y: 0.31, w: 0.31, h: 0.28, shape: 'rect', grayscale: true, borderColor: '#111827', borderWidth: 0.005 },
-      { id: 'slot-7', label: 'B&W Bg 6', x: 0.67, y: 0.31, w: 0.31, h: 0.28, shape: 'rect', grayscale: true, borderColor: '#111827', borderWidth: 0.005 },
-      { id: 'slot-8', label: 'B&W Bg 7', x: 0.02, y: 0.60, w: 0.31, h: 0.28, shape: 'rect', grayscale: true, borderColor: '#111827', borderWidth: 0.005 },
-      { id: 'slot-9', label: 'B&W Bg 8', x: 0.345, y: 0.60, w: 0.31, h: 0.28, shape: 'rect', grayscale: true, borderColor: '#111827', borderWidth: 0.005 },
-      { id: 'slot-10', label: 'B&W Bg 9', x: 0.67, y: 0.60, w: 0.31, h: 0.28, shape: 'rect', grayscale: true, borderColor: '#111827', borderWidth: 0.005 }
+      // Outer 8 B&W ring tiles — every single one clearly visible!
+      { id: 'slot-2', label: 'B&W Top Left', x: 0.03, y: 0.028, w: 0.30, h: 0.27, shape: 'rect', grayscale: true, borderColor: '#18181b', borderWidth: 0.004 },
+      { id: 'slot-3', label: 'B&W Top Mid', x: 0.35, y: 0.028, w: 0.30, h: 0.27, shape: 'rect', grayscale: true, borderColor: '#18181b', borderWidth: 0.004 },
+      { id: 'slot-4', label: 'B&W Top Right', x: 0.67, y: 0.028, w: 0.30, h: 0.27, shape: 'rect', grayscale: true, borderColor: '#18181b', borderWidth: 0.004 },
+      { id: 'slot-5', label: 'B&W Mid Left', x: 0.03, y: 0.312, w: 0.30, h: 0.26, shape: 'rect', grayscale: true, borderColor: '#18181b', borderWidth: 0.004 },
+      { id: 'slot-6', label: 'B&W Mid Right', x: 0.67, y: 0.312, w: 0.30, h: 0.26, shape: 'rect', grayscale: true, borderColor: '#18181b', borderWidth: 0.004 },
+      { id: 'slot-7', label: 'B&W Bot Left', x: 0.03, y: 0.586, w: 0.30, h: 0.265, shape: 'rect', grayscale: true, borderColor: '#18181b', borderWidth: 0.004 },
+      { id: 'slot-8', label: 'B&W Bot Mid', x: 0.35, y: 0.586, w: 0.30, h: 0.265, shape: 'rect', grayscale: true, borderColor: '#18181b', borderWidth: 0.004 },
+      { id: 'slot-9', label: 'B&W Bot Right', x: 0.67, y: 0.586, w: 0.30, h: 0.265, shape: 'rect', grayscale: true, borderColor: '#18181b', borderWidth: 0.004 },
+      // Foreground Color Hero Card
+      { id: 'slot-1', label: 'Color Hero (Center)', x: 0.22, y: 0.215, w: 0.56, h: 0.455, shape: 'rounded', borderColor: '#ffffff', borderWidth: 0.014, cornerRadius: 0.03, shadow: true, zIndex: 5 }
     ],
     textConfig: {
       showEventDropdown: true,
@@ -444,8 +510,8 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
     id: 'pf-08-starry-calendar-hex',
     sku: 'CRQ-PF-08',
     name: 'Starry Night Calendar & Hexagons',
-    shortName: 'Starry Calendar (7 Photos)',
-    subtitle: 'Midnight starry backdrop with main portrait, 6 hexagons & auto-highlighted monthly calendar.',
+    shortName: 'Starry Calendar (7)',
+    subtitle: 'Midnight galaxy bokeh sky with portrait, 6 gold-trimmed hexagons & live heart calendar.',
     orientation: 'portrait',
     theme: 'starry_night',
     categories: ['calendar', 'anniversary', 'collage'],
@@ -454,13 +520,13 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
     accentColor: '#fcd34d',
     popular: true,
     slots: [
-      { id: 'slot-1', label: 'Main Portrait (Left)', x: 0.06, y: 0.07, w: 0.50, h: 0.56, shape: 'rounded', cornerRadius: 0.06, borderColor: '#fde68a', borderWidth: 0.007, shadow: true },
-      { id: 'slot-2', label: 'Hex 1', x: 0.60, y: 0.07, w: 0.17, h: 0.15, shape: 'hexagon', borderColor: '#ffffff', borderWidth: 0.006, shadow: true },
-      { id: 'slot-3', label: 'Hex 2', x: 0.77, y: 0.15, w: 0.17, h: 0.15, shape: 'hexagon', borderColor: '#ffffff', borderWidth: 0.006, shadow: true },
-      { id: 'slot-4', label: 'Hex 3', x: 0.60, y: 0.25, w: 0.17, h: 0.15, shape: 'hexagon', borderColor: '#ffffff', borderWidth: 0.006, shadow: true },
-      { id: 'slot-5', label: 'Hex 4', x: 0.77, y: 0.34, w: 0.17, h: 0.15, shape: 'hexagon', borderColor: '#ffffff', borderWidth: 0.006, shadow: true },
-      { id: 'slot-6', label: 'Hex 5', x: 0.60, y: 0.44, w: 0.17, h: 0.15, shape: 'hexagon', borderColor: '#ffffff', borderWidth: 0.006, shadow: true },
-      { id: 'slot-7', label: 'Hex 6', x: 0.77, y: 0.53, w: 0.17, h: 0.15, shape: 'hexagon', borderColor: '#ffffff', borderWidth: 0.006, shadow: true }
+      { id: 'slot-1', label: 'Main Portrait', x: 0.065, y: 0.065, w: 0.495, h: 0.565, shape: 'rounded', cornerRadius: 0.045, borderColor: '#f3d280', borderWidth: 0.009, shadow: true },
+      { id: 'slot-2', label: 'Hex 1', x: 0.595, y: 0.075, w: 0.175, h: 0.15, shape: 'hexagon', borderColor: '#fef9c3', borderWidth: 0.006, shadow: true },
+      { id: 'slot-3', label: 'Hex 2', x: 0.77, y: 0.16, w: 0.175, h: 0.15, shape: 'hexagon', borderColor: '#fef9c3', borderWidth: 0.006, shadow: true },
+      { id: 'slot-4', label: 'Hex 3', x: 0.595, y: 0.255, w: 0.175, h: 0.15, shape: 'hexagon', borderColor: '#fef9c3', borderWidth: 0.006, shadow: true },
+      { id: 'slot-5', label: 'Hex 4', x: 0.77, y: 0.34, w: 0.175, h: 0.15, shape: 'hexagon', borderColor: '#fef9c3', borderWidth: 0.006, shadow: true },
+      { id: 'slot-6', label: 'Hex 5', x: 0.595, y: 0.435, w: 0.175, h: 0.15, shape: 'hexagon', borderColor: '#fef9c3', borderWidth: 0.006, shadow: true },
+      { id: 'slot-7', label: 'Hex 6', x: 0.77, y: 0.52, w: 0.175, h: 0.15, shape: 'hexagon', borderColor: '#fef9c3', borderWidth: 0.006, shadow: true }
     ],
     textConfig: {
       showEventDropdown: true,
@@ -474,7 +540,7 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
       dateLabel: 'Highlight Date (Auto Calendar)',
       defaultDate: '2026-05-21',
       hasCalendar: true,
-      calendarArea: { x: 0.06, y: 0.67, w: 0.41, h: 0.24, theme: 'dark' },
+      calendarArea: { x: 0.065, y: 0.675, w: 0.415, h: 0.25, theme: 'dark' },
       showQuote: true,
       quoteLabel: 'Custom Quote',
       defaultQuote: 'Written in the stars, meant to be forever.',
@@ -482,28 +548,28 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
     }
   },
 
-  // 9. Floral Calendar Collage (8 photos around center date card)
+  // 9. Burgundy Floral Date-Card Collage (8 photos around center date card)
   {
     id: 'pf-09-floral-calendar-collage',
     sku: 'CRQ-PF-09',
-    name: 'Floral Date-Card Collage',
-    shortName: 'Floral Calendar (8 Photos)',
-    subtitle: 'Cream botanical frame with 8 rectangular photos framing a bold centerpiece date & mini calendar.',
+    name: 'Burgundy Rose Date-Card Collage',
+    shortName: 'Floral Calendar (8)',
+    subtitle: 'Watercolor burgundy roses on cream paper with 8 photos framing a centerpiece date card.',
     orientation: 'portrait',
     theme: 'floral_calendar',
     categories: ['calendar', 'anniversary', 'collage'],
     photoCount: 8,
-    defaultFrameColor: 'black',
+    defaultFrameColor: 'walnut',
     accentColor: '#9f1239',
     slots: [
-      { id: 'slot-1', label: 'Row 1 Left', x: 0.07, y: 0.17, w: 0.27, h: 0.21, shape: 'rounded', cornerRadius: 0.04, borderColor: '#ffffff', borderWidth: 0.008, shadow: true },
-      { id: 'slot-2', label: 'Row 1 Center', x: 0.365, y: 0.17, w: 0.27, h: 0.21, shape: 'rounded', cornerRadius: 0.04, borderColor: '#ffffff', borderWidth: 0.008, shadow: true },
-      { id: 'slot-3', label: 'Row 1 Right', x: 0.66, y: 0.17, w: 0.27, h: 0.21, shape: 'rounded', cornerRadius: 0.04, borderColor: '#ffffff', borderWidth: 0.008, shadow: true },
-      { id: 'slot-4', label: 'Row 2 Left', x: 0.07, y: 0.40, w: 0.27, h: 0.21, shape: 'rounded', cornerRadius: 0.04, borderColor: '#ffffff', borderWidth: 0.008, shadow: true },
-      { id: 'slot-5', label: 'Row 2 Right', x: 0.66, y: 0.40, w: 0.27, h: 0.21, shape: 'rounded', cornerRadius: 0.04, borderColor: '#ffffff', borderWidth: 0.008, shadow: true },
-      { id: 'slot-6', label: 'Row 3 Left', x: 0.07, y: 0.63, w: 0.27, h: 0.21, shape: 'rounded', cornerRadius: 0.04, borderColor: '#ffffff', borderWidth: 0.008, shadow: true },
-      { id: 'slot-7', label: 'Row 3 Center', x: 0.365, y: 0.63, w: 0.27, h: 0.21, shape: 'rounded', cornerRadius: 0.04, borderColor: '#ffffff', borderWidth: 0.008, shadow: true },
-      { id: 'slot-8', label: 'Row 3 Right', x: 0.66, y: 0.63, w: 0.27, h: 0.21, shape: 'rounded', cornerRadius: 0.04, borderColor: '#ffffff', borderWidth: 0.008, shadow: true }
+      { id: 'slot-1', label: 'Top Left', x: 0.075, y: 0.17, w: 0.265, h: 0.205, shape: 'rounded', cornerRadius: 0.035, borderColor: '#ffffff', borderWidth: 0.009, shadow: true },
+      { id: 'slot-2', label: 'Top Center', x: 0.3675, y: 0.17, w: 0.265, h: 0.205, shape: 'rounded', cornerRadius: 0.035, borderColor: '#ffffff', borderWidth: 0.009, shadow: true },
+      { id: 'slot-3', label: 'Top Right', x: 0.66, y: 0.17, w: 0.265, h: 0.205, shape: 'rounded', cornerRadius: 0.035, borderColor: '#ffffff', borderWidth: 0.009, shadow: true },
+      { id: 'slot-4', label: 'Mid Left', x: 0.075, y: 0.398, w: 0.265, h: 0.205, shape: 'rounded', cornerRadius: 0.035, borderColor: '#ffffff', borderWidth: 0.009, shadow: true },
+      { id: 'slot-5', label: 'Mid Right', x: 0.66, y: 0.398, w: 0.265, h: 0.205, shape: 'rounded', cornerRadius: 0.035, borderColor: '#ffffff', borderWidth: 0.009, shadow: true },
+      { id: 'slot-6', label: 'Bot Left', x: 0.075, y: 0.626, w: 0.265, h: 0.205, shape: 'rounded', cornerRadius: 0.035, borderColor: '#ffffff', borderWidth: 0.009, shadow: true },
+      { id: 'slot-7', label: 'Bot Center', x: 0.3675, y: 0.626, w: 0.265, h: 0.205, shape: 'rounded', cornerRadius: 0.035, borderColor: '#ffffff', borderWidth: 0.009, shadow: true },
+      { id: 'slot-8', label: 'Bot Right', x: 0.66, y: 0.626, w: 0.265, h: 0.205, shape: 'rounded', cornerRadius: 0.035, borderColor: '#ffffff', borderWidth: 0.009, shadow: true }
     ],
     textConfig: {
       showEventDropdown: true,
@@ -517,7 +583,7 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
       dateLabel: 'Highlight Date (Center Card)',
       defaultDate: '2026-05-21',
       hasCalendar: true,
-      calendarArea: { x: 0.37, y: 0.40, w: 0.26, h: 0.21, theme: 'light' },
+      calendarArea: { x: 0.3675, y: 0.398, w: 0.265, h: 0.205, theme: 'light' },
       showQuote: true,
       quoteLabel: 'Footer Quote',
       defaultQuote: 'FOREVER & ALWAYS',
@@ -529,23 +595,23 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
   {
     id: 'pf-10-polaroid-anniversary',
     sku: 'CRQ-PF-10',
-    name: 'Polaroid Cascade Anniversary Calendar',
-    shortName: 'Polaroid Anniversary (5 Photos)',
-    subtitle: 'Luxury charcoal & gold layout with 4 tilted polaroids, main portrait, quote & auto calendar.',
+    name: 'Charcoal Gold Polaroid Calendar',
+    shortName: 'Polaroid Gold (5)',
+    subtitle: 'Matte slate & gold botanical line art with 4 taped polaroids, feature portrait & auto calendar.',
     orientation: 'portrait',
     theme: 'charcoal_gold',
     categories: ['calendar', 'anniversary', 'collage'],
     photoCount: 5,
-    defaultFrameColor: 'walnut',
+    defaultFrameColor: 'gold',
     accentColor: '#eab308',
     featured: true,
     popular: true,
     slots: [
-      { id: 'slot-1', label: 'Main Feature Photo', x: 0.38, y: 0.08, w: 0.55, h: 0.54, shape: 'rounded', cornerRadius: 0.04, borderColor: '#eab308', borderWidth: 0.009, shadow: true, zIndex: 2 },
-      { id: 'slot-2', label: 'Polaroid 1', x: 0.06, y: 0.09, w: 0.27, h: 0.16, shape: 'polaroid', rotation: -6, borderColor: '#ffffff', borderWidth: 0.008, shadow: true, zIndex: 3 },
-      { id: 'slot-3', label: 'Polaroid 2', x: 0.08, y: 0.25, w: 0.27, h: 0.16, shape: 'polaroid', rotation: 5, borderColor: '#ffffff', borderWidth: 0.008, shadow: true, zIndex: 4 },
-      { id: 'slot-4', label: 'Polaroid 3', x: 0.06, y: 0.41, w: 0.27, h: 0.16, shape: 'polaroid', rotation: -4, borderColor: '#ffffff', borderWidth: 0.008, shadow: true, zIndex: 3 },
-      { id: 'slot-5', label: 'Polaroid 4', x: 0.08, y: 0.57, w: 0.27, h: 0.16, shape: 'polaroid', rotation: 4, borderColor: '#ffffff', borderWidth: 0.008, shadow: true, zIndex: 4 }
+      { id: 'slot-1', label: 'Main Feature', x: 0.38, y: 0.075, w: 0.545, h: 0.535, shape: 'rounded', cornerRadius: 0.03, borderColor: '#dfc071', borderWidth: 0.01, shadow: true, zIndex: 2 },
+      { id: 'slot-2', label: 'Polaroid 1', x: 0.06, y: 0.08, w: 0.275, h: 0.175, shape: 'polaroid', rotation: -5, borderColor: '#fffdf7', shadow: true, tape: true, zIndex: 3 },
+      { id: 'slot-3', label: 'Polaroid 2', x: 0.08, y: 0.245, w: 0.275, h: 0.175, shape: 'polaroid', rotation: 4, borderColor: '#fffdf7', shadow: true, zIndex: 4 },
+      { id: 'slot-4', label: 'Polaroid 3', x: 0.06, y: 0.41, w: 0.275, h: 0.175, shape: 'polaroid', rotation: -3.5, borderColor: '#fffdf7', shadow: true, zIndex: 3 },
+      { id: 'slot-5', label: 'Polaroid 4', x: 0.08, y: 0.575, w: 0.275, h: 0.155, shape: 'polaroid', rotation: 3.5, borderColor: '#fffdf7', shadow: true, zIndex: 4 }
     ],
     textConfig: {
       showEventDropdown: true,
@@ -559,33 +625,33 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
       dateLabel: 'Highlight Date (Auto Calendar)',
       defaultDate: '2026-12-12',
       hasCalendar: true,
-      calendarArea: { x: 0.07, y: 0.74, w: 0.37, h: 0.21, theme: 'dark' },
+      calendarArea: { x: 0.065, y: 0.745, w: 0.375, h: 0.205, theme: 'dark' },
       showQuote: true,
       quoteLabel: 'Dedication Quote',
-      defaultQuote: 'Every love story is beautiful, but ours is my absolute favourite.',
+      defaultQuote: 'Every love story is beautiful, but ours is my favourite.',
       quoteSuggestions: DEFAULT_QUOTE_SUGGESTIONS
     }
   },
 
-  // 11. Blossom Pink Birthday Polaroid Calendar (5 photos)
+  // 11. Sakura Blossom Birthday Calendar (5 photos - ZERO quote collision!)
   {
     id: 'pf-11-blossom-pink-calendar',
     sku: 'CRQ-PF-11',
-    name: 'Blossom Pink Birthday Calendar',
-    shortName: 'Pink Blossom (5 Photos)',
-    subtitle: 'Soft cherry-blossom pastel canvas with 4 vertical polaroids, portrait & auto birthday calendar.',
+    name: 'Sakura Blossom Birthday Calendar',
+    shortName: 'Sakura Pink (5)',
+    subtitle: 'Hand-painted cherry blossoms with main portrait, 4 vertical polaroids & pink auto calendar.',
     orientation: 'portrait',
     theme: 'blossom_pink',
     categories: ['calendar', 'birthday', 'collage'],
     photoCount: 5,
-    defaultFrameColor: 'black',
+    defaultFrameColor: 'white',
     accentColor: '#be185d',
     slots: [
-      { id: 'slot-1', label: 'Main Portrait (Left)', x: 0.07, y: 0.07, w: 0.54, h: 0.56, shape: 'rounded', cornerRadius: 0.06, borderColor: '#ffffff', borderWidth: 0.011, shadow: true },
-      { id: 'slot-2', label: 'Polaroid 1', x: 0.65, y: 0.07, w: 0.28, h: 0.20, shape: 'polaroid', rotation: 3, borderColor: '#ffffff', borderWidth: 0.008, shadow: true },
-      { id: 'slot-3', label: 'Polaroid 2', x: 0.65, y: 0.29, w: 0.28, h: 0.20, shape: 'polaroid', rotation: -2, borderColor: '#ffffff', borderWidth: 0.008, shadow: true },
-      { id: 'slot-4', label: 'Polaroid 3', x: 0.65, y: 0.51, w: 0.28, h: 0.20, shape: 'polaroid', rotation: 2.5, borderColor: '#ffffff', borderWidth: 0.008, shadow: true },
-      { id: 'slot-5', label: 'Polaroid 4', x: 0.65, y: 0.73, w: 0.28, h: 0.20, shape: 'polaroid', rotation: -2.5, borderColor: '#ffffff', borderWidth: 0.008, shadow: true }
+      { id: 'slot-1', label: 'Main Portrait', x: 0.065, y: 0.065, w: 0.535, h: 0.525, shape: 'rounded', cornerRadius: 0.04, borderColor: '#ffffff', borderWidth: 0.012, shadow: true },
+      { id: 'slot-2', label: 'Polaroid 1', x: 0.645, y: 0.065, w: 0.285, h: 0.205, shape: 'polaroid', rotation: 2.5, borderColor: '#ffffff', shadow: true, tape: true },
+      { id: 'slot-3', label: 'Polaroid 2', x: 0.645, y: 0.285, w: 0.285, h: 0.205, shape: 'polaroid', rotation: -2, borderColor: '#ffffff', shadow: true },
+      { id: 'slot-4', label: 'Polaroid 3', x: 0.645, y: 0.505, w: 0.285, h: 0.205, shape: 'polaroid', rotation: 2, borderColor: '#ffffff', shadow: true },
+      { id: 'slot-5', label: 'Polaroid 4', x: 0.645, y: 0.725, w: 0.285, h: 0.205, shape: 'polaroid', rotation: -2, borderColor: '#ffffff', shadow: true }
     ],
     textConfig: {
       showEventDropdown: true,
@@ -599,10 +665,10 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
       dateLabel: 'Birthday Date (Auto Calendar)',
       defaultDate: '2026-07-04',
       hasCalendar: true,
-      calendarArea: { x: 0.07, y: 0.72, w: 0.36, h: 0.22, theme: 'pink' },
+      calendarArea: { x: 0.065, y: 0.715, w: 0.44, h: 0.215, theme: 'pink' },
       showQuote: true,
       quoteLabel: 'Birthday Quote',
-      defaultQuote: 'Bloom where you are planted and sparkle every day.',
+      defaultQuote: 'Bloom where you are planted & sparkle every day.',
       quoteSuggestions: DEFAULT_QUOTE_SUGGESTIONS
     }
   },
@@ -611,26 +677,26 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
   {
     id: 'pf-12-family-landscape',
     sku: 'CRQ-PF-12',
-    name: 'Family Memories Landscape Collage',
-    shortName: 'Family Collage (9 Photos)',
-    subtitle: 'Horizontal wide gallery layout (10×8 / 14×10 / 18×12) with central family portrait & 8 frames.',
+    name: 'Eucalyptus Family Landscape Collage',
+    shortName: 'Family Collage (9)',
+    subtitle: 'Horizontal wide gallery frame (10×8 / 14×10 / 18×12) with botanical corners & 9 family portraits.',
     orientation: 'landscape',
     theme: 'family_white',
     categories: ['collage', 'family'],
     photoCount: 9,
-    defaultFrameColor: 'black',
-    accentColor: '#7c2d12',
+    defaultFrameColor: 'walnut',
+    accentColor: '#5c3820',
     popular: true,
     slots: [
-      { id: 'slot-1', label: 'Center Family Hero', x: 0.30, y: 0.24, w: 0.40, h: 0.52, shape: 'rounded', cornerRadius: 0.03, borderColor: '#d4a373', borderWidth: 0.008, shadow: true, zIndex: 2 },
-      { id: 'slot-2', label: 'Left Top', x: 0.04, y: 0.16, w: 0.23, h: 0.32, shape: 'rounded', cornerRadius: 0.03, borderColor: '#e5e7eb', borderWidth: 0.005 },
-      { id: 'slot-3', label: 'Left Bottom', x: 0.04, y: 0.51, w: 0.23, h: 0.32, shape: 'rounded', cornerRadius: 0.03, borderColor: '#e5e7eb', borderWidth: 0.005 },
-      { id: 'slot-4', label: 'Right Top', x: 0.73, y: 0.16, w: 0.23, h: 0.32, shape: 'rounded', cornerRadius: 0.03, borderColor: '#e5e7eb', borderWidth: 0.005 },
-      { id: 'slot-5', label: 'Right Bottom', x: 0.73, y: 0.51, w: 0.23, h: 0.32, shape: 'rounded', cornerRadius: 0.03, borderColor: '#e5e7eb', borderWidth: 0.005 },
-      { id: 'slot-6', label: 'Top Mini Left', x: 0.29, y: 0.06, w: 0.18, h: 0.15, shape: 'rounded', cornerRadius: 0.04, borderColor: '#e5e7eb', borderWidth: 0.004 },
-      { id: 'slot-7', label: 'Top Mini Right', x: 0.53, y: 0.06, w: 0.18, h: 0.15, shape: 'rounded', cornerRadius: 0.04, borderColor: '#e5e7eb', borderWidth: 0.004 },
-      { id: 'slot-8', label: 'Bottom Mini Left', x: 0.29, y: 0.79, w: 0.18, h: 0.15, shape: 'rounded', cornerRadius: 0.04, borderColor: '#e5e7eb', borderWidth: 0.004 },
-      { id: 'slot-9', label: 'Bottom Mini Right', x: 0.53, y: 0.79, w: 0.18, h: 0.15, shape: 'rounded', cornerRadius: 0.04, borderColor: '#e5e7eb', borderWidth: 0.004 }
+      { id: 'slot-1', label: 'Center Hero', x: 0.295, y: 0.23, w: 0.41, h: 0.515, shape: 'rounded', cornerRadius: 0.025, borderColor: '#d4a373', borderWidth: 0.008, shadow: true, zIndex: 2 },
+      { id: 'slot-2', label: 'Left Top', x: 0.045, y: 0.125, w: 0.225, h: 0.34, shape: 'rounded', cornerRadius: 0.025, borderColor: '#ffffff', borderWidth: 0.006, shadow: true },
+      { id: 'slot-3', label: 'Left Bottom', x: 0.045, y: 0.495, w: 0.225, h: 0.34, shape: 'rounded', cornerRadius: 0.025, borderColor: '#ffffff', borderWidth: 0.006, shadow: true },
+      { id: 'slot-4', label: 'Right Top', x: 0.73, y: 0.125, w: 0.225, h: 0.34, shape: 'rounded', cornerRadius: 0.025, borderColor: '#ffffff', borderWidth: 0.006, shadow: true },
+      { id: 'slot-5', label: 'Right Bottom', x: 0.73, y: 0.495, w: 0.225, h: 0.34, shape: 'rounded', cornerRadius: 0.025, borderColor: '#ffffff', borderWidth: 0.006, shadow: true },
+      { id: 'slot-6', label: 'Top Mini Left', x: 0.295, y: 0.055, w: 0.195, h: 0.15, shape: 'rounded', cornerRadius: 0.03, borderColor: '#ffffff', borderWidth: 0.005, shadow: true },
+      { id: 'slot-7', label: 'Top Mini Right', x: 0.51, y: 0.055, w: 0.195, h: 0.15, shape: 'rounded', cornerRadius: 0.03, borderColor: '#ffffff', borderWidth: 0.005, shadow: true },
+      { id: 'slot-8', label: 'Bottom Mini Left', x: 0.295, y: 0.77, w: 0.195, h: 0.11, shape: 'rounded', cornerRadius: 0.03, borderColor: '#ffffff', borderWidth: 0.005, shadow: true },
+      { id: 'slot-9', label: 'Bottom Mini Right', x: 0.51, y: 0.77, w: 0.195, h: 0.11, shape: 'rounded', cornerRadius: 0.03, borderColor: '#ffffff', borderWidth: 0.005, shadow: true }
     ],
     textConfig: {
       showEventDropdown: false,
@@ -638,7 +704,7 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
       showName: true,
       nameLabel: 'Family Heading',
       namePlaceholder: 'e.g. The Patel Family',
-      defaultName: 'The Family',
+      defaultName: 'The Patel Family',
       showQuote: true,
       quoteLabel: 'Family Quote',
       defaultQuote: 'Family — where life begins and love never ends.',
@@ -650,9 +716,9 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
   {
     id: 'pf-13-baby-blue-milestone',
     sku: 'CRQ-PF-13',
-    name: 'Sky Blue Newborn Milestone Frame',
-    shortName: 'Baby Boy Milestone (2 Photos)',
-    subtitle: 'Pastel sky-blue cloud frame with scalloped baby cutout, parents photo & birth stat icons.',
+    name: 'Sky Cloud Baby Boy Milestone',
+    shortName: 'Baby Boy (2)',
+    subtitle: 'Watercolor sky clouds, crescent moon & stars with scalloped baby cutout & birth stat cards.',
     orientation: 'portrait',
     theme: 'baby_blue',
     categories: ['baby'],
@@ -661,8 +727,8 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
     accentColor: '#0369a1',
     featured: true,
     slots: [
-      { id: 'slot-1', label: 'Baby Photo', x: 0.23, y: 0.15, w: 0.54, h: 0.34, shape: 'scallop', borderColor: '#ffffff', borderWidth: 0.012, shadow: true },
-      { id: 'slot-2', label: 'Parents Photo', x: 0.14, y: 0.67, w: 0.72, h: 0.22, shape: 'rounded', cornerRadius: 0.08, borderColor: '#ffffff', borderWidth: 0.011, shadow: true }
+      { id: 'slot-1', label: 'Baby Photo', x: 0.22, y: 0.155, w: 0.56, h: 0.345, shape: 'scallop', borderColor: '#ffffff', borderWidth: 0.013, shadow: true },
+      { id: 'slot-2', label: 'Parents Photo', x: 0.17, y: 0.675, w: 0.66, h: 0.215, shape: 'rounded', cornerRadius: 0.07, borderColor: '#ffffff', borderWidth: 0.012, shadow: true }
     ],
     textConfig: {
       isBabyTemplate: true,
@@ -677,18 +743,18 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
   {
     id: 'pf-14-baby-pink-milestone',
     sku: 'CRQ-PF-14',
-    name: 'Blossom Pink Baby Girl Milestone',
-    shortName: 'Baby Girl Milestone (2 Photos)',
-    subtitle: 'Soft pink floral nursery frame with dual circular cutouts for baby & parents + birth stats.',
+    name: 'Blush Peony Baby Girl Milestone',
+    shortName: 'Baby Girl (2)',
+    subtitle: 'Dreamy blush peonies, butterflies & clouds with dual circular frames for baby & parents.',
     orientation: 'portrait',
     theme: 'baby_pink',
     categories: ['baby'],
     photoCount: 2,
-    defaultFrameColor: 'black',
+    defaultFrameColor: 'white',
     accentColor: '#be185d',
     slots: [
-      { id: 'slot-1', label: 'Baby Photo', x: 0.24, y: 0.14, w: 0.52, h: 0.36, shape: 'circle', borderColor: '#ffffff', borderWidth: 0.012, shadow: true },
-      { id: 'slot-2', label: 'Parents Photo', x: 0.30, y: 0.66, w: 0.40, h: 0.24, shape: 'circle', borderColor: '#ffffff', borderWidth: 0.011, shadow: true }
+      { id: 'slot-1', label: 'Baby Photo', x: 0.25, y: 0.145, w: 0.50, h: 0.355, shape: 'circle', borderColor: '#ffffff', borderWidth: 0.013, shadow: true },
+      { id: 'slot-2', label: 'Parents Photo', x: 0.31, y: 0.675, w: 0.38, h: 0.22, shape: 'circle', borderColor: '#ffffff', borderWidth: 0.012, shadow: true }
     ],
     textConfig: {
       isBabyTemplate: true,
@@ -703,17 +769,17 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
   {
     id: 'pf-15-sweet-heart-single',
     sku: 'CRQ-PF-15',
-    name: 'Sweet Heart Border Portrait',
-    shortName: 'Heart Border (1 Photo)',
-    subtitle: 'Full portrait framed by a delicate blush-and-white inner border with cute corner hearts.',
+    name: 'Blush Hearts Romantic Portrait',
+    shortName: 'Blush Hearts (1)',
+    subtitle: 'Delicate watercolor hearts & rose petals framing your cherished portrait with love quote.',
     orientation: 'portrait',
     theme: 'sweet_heart',
     categories: ['single', 'anniversary'],
     photoCount: 1,
-    defaultFrameColor: 'black',
-    accentColor: '#e11d48',
+    defaultFrameColor: 'walnut',
+    accentColor: '#be123c',
     slots: [
-      { id: 'slot-1', label: 'Main Photo', x: 0.08, y: 0.07, w: 0.84, h: 0.77, shape: 'rounded', cornerRadius: 0.03, borderColor: '#fda4af', borderWidth: 0.012, shadow: true }
+      { id: 'slot-1', label: 'Main Photo', x: 0.095, y: 0.075, w: 0.81, h: 0.725, shape: 'rounded', cornerRadius: 0.03, borderColor: '#ffffff', borderWidth: 0.012, shadow: true }
     ],
     textConfig: {
       showEventDropdown: false,
@@ -730,24 +796,57 @@ export const FRAME_LAYOUTS: FrameLayoutDefinition[] = [
   }
 ];
 
+/** Maps each layout ID to realistic sample photos for finished showcase thumbnails */
+export function getSamplePhotoUrlsForLayout(layout: FrameLayoutDefinition): Record<string, string> {
+  const P = SAMPLE_PHOTO_POOL;
+  const map: Record<string, string> = {};
+
+  if (layout.id === 'pf-13-baby-blue-milestone') {
+    map['slot-1'] = P.baby1;
+    map['slot-2'] = P.family2;
+    return map;
+  }
+  if (layout.id === 'pf-14-baby-pink-milestone') {
+    map['slot-1'] = P.baby1;
+    map['slot-2'] = P.couple1;
+    return map;
+  }
+  if (layout.id === 'pf-12-family-landscape') {
+    const seq = [P.family1, P.family2, P.couple1, P.couple4, P.birthday1, P.couple2, P.couple3, P.birthday2, P.family2];
+    layout.slots.forEach((s, i) => { map[s.id] = seq[i % seq.length]; });
+    return map;
+  }
+
+  const isBirthday = layout.categories.includes('birthday') && !layout.categories.includes('anniversary');
+  const seq = isBirthday
+    ? [P.birthday1, P.birthday2, P.couple1, P.couple4, P.couple2, P.couple3, P.family2, P.family1]
+    : [P.couple1, P.couple2, P.couple3, P.couple4, P.birthday1, P.birthday2, P.family1, P.family2];
+
+  layout.slots.forEach((s, i) => {
+    map[s.id] = s.id === 'slot-1' ? seq[0] : seq[(i + 1) % seq.length];
+  });
+  return map;
+}
+
 export function getFrameSizesForLayout(layout: FrameLayoutDefinition): FrameSizePrice[] {
   return layout.orientation === 'landscape' ? LANDSCAPE_FRAME_SIZES : PORTRAIT_FRAME_SIZES;
 }
 
 export function getDefaultTextValues(layout: FrameLayoutDefinition): FrameDesignTextValues {
+  const isGirl = layout.id === 'pf-14-baby-pink-milestone';
   return {
     event: layout.textConfig.defaultEvent || 'Happy Birthday',
     name: layout.textConfig.defaultName || '',
     date: layout.textConfig.defaultDate || new Date().toISOString().slice(0, 10),
     quote: layout.textConfig.defaultQuote || '',
     baby: {
-      babyName: 'Aarav',
-      parentsName: 'Rohan & Priya',
+      babyName: isGirl ? 'Anvi Patel' : 'Aarav Mehta',
+      parentsName: isGirl ? 'Harsh & Diya' : 'Rohan & Priya',
       birthDate: '2026-10-15',
       birthTime: '08:42 AM',
-      weightKg: '3.2 kg',
-      hospitalName: 'Sunrise Maternity Hospital',
-      bloodGroup: 'O+',
+      weightKg: isGirl ? '2.9 kg' : '3.2 kg',
+      hospitalName: 'Sunrise Care',
+      bloodGroup: isGirl ? 'B+' : 'O+',
       doctorName: 'Dr. Shah'
     }
   };

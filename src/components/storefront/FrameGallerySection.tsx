@@ -1,6 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FRAME_LAYOUTS, FrameCategoryTag, FrameLayoutDefinition } from '../../data/frameLayouts';
-import { renderLayoutThumbnail } from '../../utils/frameCanvasRenderer';
+import { renderLayoutSampleThumbnail } from '../../utils/frameCanvasRenderer';
 import { Sparkles, Camera, Calendar, Quote, ArrowRight, Heart, Baby, LayoutGrid, Frame } from 'lucide-react';
 
 interface FrameGallerySectionProps {
@@ -18,21 +18,31 @@ const FILTERS: { id: 'all' | FrameCategoryTag; label: string; icon?: React.React
   { id: 'baby', label: 'Newborn Baby', icon: <Baby className="w-3.5 h-3.5" /> }
 ];
 
+// Session-wide thumbnail cache so navigating back from designer is instantaneous
+const thumbnailCache = new Map<string, string>();
+
 export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSelectLayout, compact = false }) => {
   const [activeFilter, setActiveFilter] = useState<'all' | FrameCategoryTag>('all');
+  const [thumbnails, setThumbnails] = useState<Record<string, string>>(() => {
+    const initial: Record<string, string> = {};
+    thumbnailCache.forEach((v, k) => { initial[k] = v; });
+    return initial;
+  });
 
-  const thumbnails = useMemo(() => {
-    const map: Record<string, string> = {};
-    if (typeof document !== 'undefined') {
-      FRAME_LAYOUTS.forEach(layout => {
-        try {
-          map[layout.id] = renderLayoutThumbnail(layout);
-        } catch {
-          map[layout.id] = '';
-        }
-      });
-    }
-    return map;
+  useEffect(() => {
+    let cancelled = false;
+    FRAME_LAYOUTS.forEach(layout => {
+      if (thumbnailCache.has(layout.id)) return;
+      renderLayoutSampleThumbnail(layout)
+        .then(dataUrl => {
+          thumbnailCache.set(layout.id, dataUrl);
+          if (!cancelled) {
+            setThumbnails(prev => ({ ...prev, [layout.id]: dataUrl }));
+          }
+        })
+        .catch(() => undefined);
+    });
+    return () => { cancelled = true; };
   }, []);
 
   const filtered = activeFilter === 'all'
@@ -50,13 +60,13 @@ export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSele
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-2 bg-amber-100/90 dark:bg-amber-950/60 border border-amber-300/80 dark:border-amber-800 px-3 py-1 rounded-full text-[11px] font-bold text-amber-900 dark:text-amber-300">
               <Sparkles className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
-              <span>NEW • LIVE INTERACTIVE PHOTO FRAME STUDIO</span>
+              <span>STUDIO EDITION • LIVE INTERACTIVE PHOTO FRAME DESIGNS</span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 dark:text-stone-100">
-              Custom Photo Frame Designs <span className="text-[#B45309] dark:text-amber-500">({FRAME_LAYOUTS.length} Layouts)</span>
+              Custom Photo Frame Designs <span className="text-[#B45309] dark:text-amber-500">({FRAME_LAYOUTS.length} Studio Layouts)</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-stone-400">
-              Choose your layout, upload photos, drag & zoom to fit, customize quotes & dates (auto calendar!), and preview your exact framed artwork live before ordering.
+              Handcrafted floral, gold-foil, starry & nursery themes. Upload your photos, drag & zoom to fit, personalize quotes & dates (auto calendar!), and preview your exact framed print live before ordering.
             </p>
           </div>
 
@@ -106,63 +116,70 @@ export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSele
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5">
           {filtered.map(layout => {
             const thumb = thumbnails[layout.id];
+            const isLandscape = layout.orientation === 'landscape';
             return (
               <div
                 key={layout.id}
                 onClick={() => onSelectLayout(layout)}
                 className="group bg-white dark:bg-[#1A1816] rounded-3xl border border-[#E7DEC8] dark:border-stone-800 overflow-hidden shadow-xs hover:shadow-xl hover:border-amber-400 dark:hover:border-amber-600 transition-all duration-300 cursor-pointer flex flex-col"
               >
-                {/* Live Canvas Thumbnail */}
-                <div className="relative bg-[#F5EFE6] dark:bg-stone-900 p-4 flex items-center justify-center aspect-4/5 overflow-hidden">
+                {/* Gallery Wall Mockup Stage — NO overlapping badges on the artwork! */}
+                <div className="relative bg-gradient-to-b from-[#EDE6DC] to-[#E2D9CC] dark:from-[#26221E] dark:to-[#1E1A17] p-5 flex items-center justify-center aspect-4/5 overflow-hidden">
+                  {/* Soft wall ambient spotlight */}
+                  <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_20%,rgba(255,255,255,0.45),transparent_70%)] dark:bg-[radial-gradient(circle_at_50%_20%,rgba(255,244,214,0.08),transparent_65%)]" />
+
                   {thumb ? (
                     <img
                       src={thumb}
                       alt={layout.name}
-                      className="max-w-full max-h-full object-contain rounded shadow-md group-hover:scale-[1.03] transition-transform duration-500"
+                      className={`relative z-10 object-contain drop-shadow-[0_14px_22px_rgba(0,0,0,0.34)] group-hover:scale-[1.03] group-hover:-translate-y-0.5 transition-all duration-500 ${
+                        isLandscape ? 'w-full max-h-[82%]' : 'max-w-[96%] max-h-[96%]'
+                      }`}
                     />
                   ) : (
-                    <div className="text-xs text-slate-400">Preview Loading...</div>
+                    <div className="relative z-10 w-3/4 h-4/5 rounded-lg bg-white/40 dark:bg-stone-800/60 animate-pulse flex items-center justify-center text-[11px] font-semibold text-stone-500">
+                      Rendering…
+                    </div>
                   )}
-
-                  {/* Top Badges */}
-                  <div className="absolute top-3 left-3 flex flex-col gap-1.5">
-                    {layout.popular && (
-                      <span className="bg-amber-600 text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
-                        Popular
-                      </span>
-                    )}
-                    <span className="bg-black/75 backdrop-blur-md text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
-                      <Camera className="w-3 h-3 text-amber-300" />
-                      {layout.photoCount} {layout.photoCount === 1 ? 'Photo' : 'Photos'}
-                    </span>
-                  </div>
-
-                  {/* Feature icon pills */}
-                  <div className="absolute top-3 right-3 flex flex-col gap-1">
-                    {layout.textConfig.hasCalendar && (
-                      <span className="bg-white/95 dark:bg-stone-900/95 text-rose-600 dark:text-rose-400 p-1.5 rounded-full shadow-xs" title="Auto Dynamic Calendar">
-                        <Calendar className="w-3.5 h-3.5" />
-                      </span>
-                    )}
-                    {layout.textConfig.showQuote && (
-                      <span className="bg-white/95 dark:bg-stone-900/95 text-amber-700 dark:text-amber-400 p-1.5 rounded-full shadow-xs" title="Custom Quote Box">
-                        <Quote className="w-3.5 h-3.5" />
-                      </span>
-                    )}
-                  </div>
                 </div>
 
-                {/* Details */}
+                {/* Clean Non-Overlapping Details Bar */}
                 <div className="p-4 flex flex-col flex-1 justify-between gap-3">
-                  <div>
-                    <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400 mb-1">
-                      <span>{layout.sku}</span>
-                      <span>{layout.orientation === 'landscape' ? 'Landscape' : 'Portrait'}</span>
+                  <div className="space-y-1.5">
+                    {/* Metadata badges row */}
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:text-amber-400 shrink-0">
+                          {layout.sku}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border border-amber-200/80 dark:border-amber-800/70 shrink-0">
+                          <Camera className="w-2.5 h-2.5" />
+                          {layout.photoCount}
+                        </span>
+                        {layout.popular && (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-600 text-white shrink-0">
+                            Popular
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {layout.textConfig.hasCalendar && (
+                          <span className="inline-flex items-center text-rose-600 dark:text-rose-400" title="Auto Calendar">
+                            <Calendar className="w-3 h-3" />
+                          </span>
+                        )}
+                        {layout.textConfig.showQuote && (
+                          <span className="inline-flex items-center text-stone-400 dark:text-stone-500" title="Custom Quote Box">
+                            <Quote className="w-3 h-3" />
+                          </span>
+                        )}
+                      </div>
                     </div>
+
                     <h3 className="font-serif font-bold text-sm text-slate-900 dark:text-stone-100 leading-snug group-hover:text-[#B45309] dark:group-hover:text-amber-400 transition-colors">
                       {layout.name}
                     </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-stone-400 mt-1 line-clamp-2">
+                    <p className="text-[11px] text-slate-500 dark:text-stone-400 line-clamp-2">
                       {layout.subtitle}
                     </p>
                   </div>
