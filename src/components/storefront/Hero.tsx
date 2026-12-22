@@ -290,7 +290,7 @@ export const Hero: React.FC<HeroProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
                 {/* Sliding Engaging Product Details Panel */}
-                <div className="md:col-span-5 order-2 md:order-1 p-5 sm:p-6 xl:p-7 flex flex-col justify-between gap-4 bg-gradient-to-br from-[#FFFDF9] via-[#FAF6EE] to-[#F3EBE0] dark:from-[#1E1A16] dark:via-[#191613] dark:to-[#14110F] border-t md:border-t-0 md:border-r border-[#EBE3D5] dark:border-stone-800/80">
+                <div className="md:col-span-6 order-2 md:order-1 p-5 sm:p-6 xl:p-7 flex flex-col justify-between gap-4 bg-gradient-to-br from-[#FFFDF9] via-[#FAF6EE] to-[#F3EBE0] dark:from-[#1E1A16] dark:via-[#191613] dark:to-[#14110F] border-t md:border-t-0 md:border-r border-[#EBE3D5] dark:border-stone-800/80">
                   {/* Animated copy container */}
                   <div key={`copy-${heroSku || activeIndex}`} className="animate-hero-slide-up space-y-3">
                     {/* Top badges */}
@@ -312,12 +312,12 @@ export const Hero: React.FC<HeroProps> = ({
                     </div>
 
                     {/* Product title */}
-                    <h2 className="font-serif text-xl sm:text-2xl font-bold text-slate-900 dark:text-stone-50 leading-snug line-clamp-2">
+                    <h2 className="font-serif text-lg sm:text-xl xl:text-2xl font-bold text-slate-900 dark:text-stone-50 leading-snug line-clamp-3">
                       {heroTitle}
                     </h2>
 
                     {/* Engaging story/hook */}
-                    <p className="text-xs sm:text-[13px] text-slate-600 dark:text-stone-300 leading-relaxed line-clamp-3">
+                    <p className="text-xs sm:text-[13px] text-slate-600 dark:text-stone-300 leading-relaxed">
                       {copy.hook}
                     </p>
 
@@ -413,7 +413,7 @@ export const Hero: React.FC<HeroProps> = ({
                 {/* Product Image Stage */}
                 <div
                   onClick={() => onCustomise(heroSku)}
-                  className="md:col-span-7 order-1 md:order-2 relative min-h-[260px] sm:min-h-[340px] lg:min-h-[390px] xl:min-h-[430px] bg-stone-900 overflow-hidden cursor-pointer group"
+                  className="md:col-span-6 order-1 md:order-2 relative min-h-[260px] sm:min-h-[340px] lg:min-h-[390px] xl:min-h-[430px] bg-stone-900 overflow-hidden cursor-pointer group"
                 >
                   <img
                     key={`img-${heroSku || activeIndex}`}

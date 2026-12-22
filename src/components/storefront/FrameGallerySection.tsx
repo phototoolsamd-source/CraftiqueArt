@@ -219,9 +219,9 @@ export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSele
                         e.stopPropagation();
                         onSelectLayout(layout);
                       }}
-                      className="inline-flex items-center gap-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-[#B45309] hover:text-white dark:hover:bg-amber-600 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer"
+                      className="inline-flex items-center gap-1 whitespace-nowrap bg-amber-50 dark:bg-amber-950/60 hover:bg-[#B45309] hover:text-white dark:hover:bg-amber-600 text-amber-900 dark:text-amber-200 border border-amber-200 dark:border-amber-800 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer"
                     >
-                      <span>Customize Live</span>
+                      <span>{embedded ? 'Customize' : 'Customize Live'}</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
