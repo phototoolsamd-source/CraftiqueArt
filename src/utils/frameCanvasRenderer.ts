@@ -9,6 +9,8 @@ import {
   getDefaultTextValues,
   getSamplePhotoUrlsForLayout
 } from '../data/frameLayouts';
+import { getSamplePhotosForV2, isV2Layout } from '../data/frameLayoutsV2';
+import { renderV2FrameToCanvas } from './frameRendererV2';
 
 export interface RenderFrameOptions {
   canvas: HTMLCanvasElement;
@@ -69,6 +71,9 @@ export function waitForFrameFonts(): Promise<void> {
   if (fontsReadyPromise) return fontsReadyPromise;
   fontsReadyPromise = Promise.allSettled([
     document.fonts.load('400 48px "Great Vibes"'),
+    document.fonts.load('400 48px "Allura"'),
+    document.fonts.load('400 48px "Sacramento"'),
+    document.fonts.load('600 28px "Fredoka"'),
     document.fonts.load('700 32px "Playfair Display"'),
     document.fonts.load('italic 600 24px "Cormorant Garamond"'),
     document.fonts.load('600 16px "Montserrat"')
@@ -959,6 +964,11 @@ function drawRealisticOuterFrame(
 }
 
 export function renderFrameToCanvas(opts: RenderFrameOptions): void {
+  if (isV2Layout(opts.layout)) {
+    renderV2FrameToCanvas(opts);
+    return;
+  }
+
   const {
     canvas,
     layout,
@@ -1094,7 +1104,9 @@ export async function renderLayoutSampleThumbnail(layout: FrameLayoutDefinition)
   await waitForFrameFonts();
 
   const bgUrl = THEME_BG_IMAGES[layout.theme] || '';
-  const sampleUrls = getSamplePhotoUrlsForLayout(layout);
+  const sampleUrls = isV2Layout(layout)
+    ? getSamplePhotosForV2(layout)
+    : getSamplePhotoUrlsForLayout(layout);
   const slotIds = Object.keys(sampleUrls);
 
   const [bgImage, ...loadedSlots] = await Promise.all([

@@ -19,6 +19,9 @@ import { ShareProductModal } from './components/storefront/ShareProductModal';
 import { FrameGallerySection } from './components/storefront/FrameGallerySection';
 import { PhotoFrameDesigner } from './components/storefront/PhotoFrameDesigner';
 import { FRAME_LAYOUTS, FrameLayoutDefinition } from './data/frameLayouts';
+import { FRAME_LAYOUTS_V2 } from './data/frameLayoutsV2';
+
+const ALL_FRAME_LAYOUTS: FrameLayoutDefinition[] = [...FRAME_LAYOUTS, ...FRAME_LAYOUTS_V2];
 
 // Admin components
 import { AdminLayout } from './components/admin/AdminLayout';
@@ -167,7 +170,7 @@ export const App: React.FC = () => {
       setCurrentView('frames');
     } else if (window.location.pathname.startsWith('/frames/')) {
       const fSku = decodeURIComponent(window.location.pathname.replace('/frames/', '')).toLowerCase();
-      const matchedFrame = FRAME_LAYOUTS.find(l => l.sku.toLowerCase() === fSku || l.id.toLowerCase() === fSku);
+      const matchedFrame = ALL_FRAME_LAYOUTS.find(l => l.sku.toLowerCase() === fSku || l.id.toLowerCase() === fSku);
       if (matchedFrame) {
         setSelectedFrameLayout(matchedFrame);
         setCurrentView('frame-designer');

@@ -24,7 +24,22 @@ export type FrameThemeId =
   | 'family_white'
   | 'baby_blue'
   | 'baby_pink'
-  | 'sweet_heart';
+  | 'sweet_heart'
+  | 'sig_wood_sign_bday'
+  | 'sig_mist_collage'
+  | 'sig_honeycomb_doodle'
+  | 'sig_inset_2x2'
+  | 'sig_clean_single'
+  | 'sig_wedding_signature'
+  | 'sig_bw_tight'
+  | 'sig_starry_blend'
+  | 'sig_cream_date_9'
+  | 'sig_dark_polaroid_blend'
+  | 'sig_sakura_blend'
+  | 'sig_family_17'
+  | 'sig_baby_boy_icons'
+  | 'sig_baby_girl_icons'
+  | 'sig_paper_hearts';
 
 export type FrameColorId = 'black' | 'white' | 'walnut' | 'gold';
 
@@ -89,7 +104,11 @@ export const THEME_BG_IMAGES: Partial<Record<FrameThemeId, string>> = {
   family_white: '/frame-assets/bg/family_white.jpg',
   baby_blue: '/frame-assets/bg/baby_blue.jpg',
   baby_pink: '/frame-assets/bg/baby_pink.jpg',
-  sweet_heart: '/frame-assets/bg/sweet_heart.jpg'
+  sweet_heart: '/frame-assets/bg/sweet_heart.jpg',
+  sig_starry_blend: '/frame-assets/bg/starry_night.jpg',
+  sig_cream_date_9: '/frame-assets/bg/floral_calendar.jpg',
+  sig_sakura_blend: '/frame-assets/bg/blossom_pink.jpg',
+  sig_baby_girl_icons: '/frame-assets/bg/baby_pink.jpg'
 };
 
 /** Local high-res sample photos used ONLY for finished showcase thumbnails & optional "Preview Sample" toggle */
@@ -833,7 +852,9 @@ export function getFrameSizesForLayout(layout: FrameLayoutDefinition): FrameSize
 }
 
 export function getDefaultTextValues(layout: FrameLayoutDefinition): FrameDesignTextValues {
-  const isGirl = layout.id === 'pf-14-baby-pink-milestone';
+  const isGirl =
+    layout.id === 'pf-14-baby-pink-milestone' ||
+    layout.id === 'sig-29-baby-girl-icons';
   return {
     event: layout.textConfig.defaultEvent || 'Happy Birthday',
     name: layout.textConfig.defaultName || '',

@@ -1,15 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { FRAME_LAYOUTS, FrameCategoryTag, FrameLayoutDefinition } from '../../data/frameLayouts';
+import { FRAME_LAYOUTS_V2, isV2Layout } from '../../data/frameLayoutsV2';
 import { renderLayoutSampleThumbnail } from '../../utils/frameCanvasRenderer';
-import { Sparkles, Camera, Calendar, Quote, ArrowRight, Heart, Baby, LayoutGrid, Frame } from 'lucide-react';
+import { Sparkles, Camera, Calendar, Quote, ArrowRight, Heart, Baby, LayoutGrid, Frame, Crown } from 'lucide-react';
+
+const ALL_FRAME_LAYOUTS: FrameLayoutDefinition[] = [...FRAME_LAYOUTS, ...FRAME_LAYOUTS_V2];
+
+type FilterId = 'all' | 'v2' | 'v1' | FrameCategoryTag;
 
 interface FrameGallerySectionProps {
   onSelectLayout: (layout: FrameLayoutDefinition) => void;
   compact?: boolean;
 }
 
-const FILTERS: { id: 'all' | FrameCategoryTag; label: string; icon?: React.ReactNode }[] = [
+const FILTERS: { id: FilterId; label: string; icon?: React.ReactNode }[] = [
   { id: 'all', label: 'All Designs' },
+  { id: 'v2', label: 'Signature v2', icon: <Crown className="w-3.5 h-3.5" /> },
+  { id: 'v1', label: 'Classic v1', icon: <Sparkles className="w-3.5 h-3.5" /> },
   { id: 'single', label: 'Single Photo', icon: <Frame className="w-3.5 h-3.5" /> },
   { id: 'collage', label: 'Collages', icon: <LayoutGrid className="w-3.5 h-3.5" /> },
   { id: 'calendar', label: 'Auto Calendar', icon: <Calendar className="w-3.5 h-3.5" /> },
@@ -18,11 +25,18 @@ const FILTERS: { id: 'all' | FrameCategoryTag; label: string; icon?: React.React
   { id: 'baby', label: 'Newborn Baby', icon: <Baby className="w-3.5 h-3.5" /> }
 ];
 
+const matchesFilter = (layout: FrameLayoutDefinition, filterId: FilterId): boolean => {
+  if (filterId === 'all') return true;
+  if (filterId === 'v2') return isV2Layout(layout);
+  if (filterId === 'v1') return !isV2Layout(layout);
+  return layout.categories.includes(filterId);
+};
+
 // Session-wide thumbnail cache so navigating back from designer is instantaneous
 const thumbnailCache = new Map<string, string>();
 
 export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSelectLayout, compact = false }) => {
-  const [activeFilter, setActiveFilter] = useState<'all' | FrameCategoryTag>('all');
+  const [activeFilter, setActiveFilter] = useState<FilterId>('all');
   const [thumbnails, setThumbnails] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
     thumbnailCache.forEach((v, k) => { initial[k] = v; });
@@ -31,7 +45,7 @@ export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSele
 
   useEffect(() => {
     let cancelled = false;
-    FRAME_LAYOUTS.forEach(layout => {
+    ALL_FRAME_LAYOUTS.forEach(layout => {
       if (thumbnailCache.has(layout.id)) return;
       renderLayoutSampleThumbnail(layout)
         .then(dataUrl => {
@@ -45,9 +59,7 @@ export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSele
     return () => { cancelled = true; };
   }, []);
 
-  const filtered = activeFilter === 'all'
-    ? FRAME_LAYOUTS
-    : FRAME_LAYOUTS.filter(l => l.categories.includes(activeFilter));
+  const filtered = ALL_FRAME_LAYOUTS.filter(l => matchesFilter(l, activeFilter));
 
   return (
     <section
@@ -63,7 +75,7 @@ export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSele
               <span>STUDIO EDITION • LIVE INTERACTIVE PHOTO FRAME DESIGNS</span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-bold text-slate-900 dark:text-stone-100">
-              Custom Photo Frame Designs <span className="text-[#B45309] dark:text-amber-500">({FRAME_LAYOUTS.length} Studio Layouts)</span>
+              Custom Photo Frame Designs <span className="text-[#B45309] dark:text-amber-500">({ALL_FRAME_LAYOUTS.length} Studio Layouts)</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-stone-400">
               Handcrafted floral, gold-foil, starry & nursery themes. Upload your photos, drag & zoom to fit, personalize quotes & dates (auto calendar!), and preview your exact framed print live before ordering.
@@ -87,9 +99,7 @@ export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSele
         {/* Filter Chips */}
         <div className="flex flex-wrap items-center gap-2">
           {FILTERS.map(f => {
-            const count = f.id === 'all'
-              ? FRAME_LAYOUTS.length
-              : FRAME_LAYOUTS.filter(l => l.categories.includes(f.id as FrameCategoryTag)).length;
+            const count = ALL_FRAME_LAYOUTS.filter(l => matchesFilter(l, f.id)).length;
             const active = activeFilter === f.id;
             return (
               <button
@@ -156,11 +166,15 @@ export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSele
                           <Camera className="w-2.5 h-2.5" />
                           {layout.photoCount}
                         </span>
-                        {layout.popular && (
+                        {isV2Layout(layout) ? (
+                          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-rose-600 text-white shrink-0">
+                            v2
+                          </span>
+                        ) : layout.popular ? (
                           <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-600 text-white shrink-0">
                             Popular
                           </span>
-                        )}
+                        ) : null}
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         {layout.textConfig.hasCalendar && (

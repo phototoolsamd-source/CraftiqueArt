@@ -12,6 +12,9 @@ import {
   getFrameSizesForLayout,
   getSamplePhotoUrlsForLayout
 } from '../../data/frameLayouts';
+import { FRAME_LAYOUTS_V2, getSamplePhotosForV2, isV2Layout } from '../../data/frameLayoutsV2';
+
+const ALL_FRAME_LAYOUTS: FrameLayoutDefinition[] = [...FRAME_LAYOUTS, ...FRAME_LAYOUTS_V2];
 import {
   hitTestFrameSlot,
   loadCachedImage,
@@ -137,7 +140,9 @@ export const PhotoFrameDesigner: React.FC<PhotoFrameDesignerProps> = ({
     } else {
       setBgImage(null);
     }
-    const sampleUrls = getSamplePhotoUrlsForLayout(layout);
+    const sampleUrls = isV2Layout(layout)
+      ? getSamplePhotosForV2(layout)
+      : getSamplePhotoUrlsForLayout(layout);
     const ids = Object.keys(sampleUrls);
     Promise.all(ids.map(id => loadCachedImage(sampleUrls[id]))).then(loaded => {
       if (!active) return;
@@ -690,10 +695,10 @@ export const PhotoFrameDesigner: React.FC<PhotoFrameDesignerProps> = ({
           {/* Quick Design Switcher */}
           <div className="bg-white dark:bg-[#1A1816] rounded-2xl p-3 border border-[#E5DAC8] dark:border-stone-800">
             <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-stone-400 mb-2 px-1">
-              Switch Layout ({FRAME_LAYOUTS.length} Designs)
+              Switch Layout ({ALL_FRAME_LAYOUTS.length} Designs)
             </div>
             <div className="flex gap-2 overflow-x-auto pb-1">
-              {FRAME_LAYOUTS.map(l => (
+              {ALL_FRAME_LAYOUTS.map(l => (
                 <button
                   key={l.id}
                   type="button"

@@ -69,6 +69,13 @@ function buildMaskSvg(slot, w, h) {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect x="0" y="0" width="${w}" height="${h}" rx="${r}" ry="${r}" fill="#ffffff"/></svg>`;
 }
 
+const THEME_BG_FALLBACK = {
+  sig_starry_blend: 'starry_night',
+  sig_cream_date_9: 'floral_calendar',
+  sig_sakura_blend: 'blossom_pink',
+  sig_baby_girl_icons: 'baby_pink'
+};
+
 function getBgColors(theme) {
   const map = {
     sparkle_dark: ['#0f0e13', '#1b1712'],
@@ -85,13 +92,29 @@ function getBgColors(theme) {
     blossom_pink: ['#fff1f5', '#fbcfe8'],
     baby_blue: ['#e0f2fe', '#bae6fd'],
     baby_pink: ['#fff1f2', '#fce7f3'],
-    sweet_heart: ['#fff5f7', '#fff5f7']
+    sweet_heart: ['#fff5f7', '#fff5f7'],
+    sig_wood_sign_bday: ['#12110f', '#1e1b18'],
+    sig_mist_collage: ['#ffffff', '#f8fafc'],
+    sig_honeycomb_doodle: ['#fff8f4', '#fdeee6'],
+    sig_inset_2x2: ['#ffffff', '#ffffff'],
+    sig_clean_single: ['#ffffff', '#fafaf9'],
+    sig_wedding_signature: ['#1c1917', '#0c0a09'],
+    sig_bw_tight: ['#ffffff', '#f4f4f5'],
+    sig_starry_blend: ['#090e1d', '#131d36'],
+    sig_cream_date_9: ['#fff9f2', '#f8ece3'],
+    sig_dark_polaroid_blend: ['#121110', '#1d1b18'],
+    sig_sakura_blend: ['#fff1f5', '#fbcfe8'],
+    sig_family_17: ['#ffffff', '#f8fafc'],
+    sig_baby_boy_icons: ['#f8fdff', '#e0f2fe'],
+    sig_baby_girl_icons: ['#f8b4be', '#fde2eb'],
+    sig_paper_hearts: ['#ffffff', '#fff5f7']
   };
   return map[theme] || ['#fdfcfb', '#f5efe6'];
 }
 
 async function buildBackgroundLayer(theme, W, H) {
-  const bgAssetPath = path.resolve(__dirname, '..', '..', 'public', 'frame-assets', 'bg', `${theme}.jpg`);
+  const assetKey = THEME_BG_FALLBACK[theme] || theme;
+  const bgAssetPath = path.resolve(__dirname, '..', '..', 'public', 'frame-assets', 'bg', `${assetKey}.jpg`);
   if (fs.existsSync(bgAssetPath)) {
     const { data, info } = await sharp(bgAssetPath)
       .resize(W, H, { fit: 'cover', position: 'center' })
@@ -208,7 +231,10 @@ function buildEditableTextLayers(layoutJson, W, H, bleedPx) {
   const innerW = W - bleedPx * 2;
   const innerH = H - bleedPx * 2;
   const minSide = Math.min(innerW, innerH);
-  const darkBg = ['sparkle_dark', 'warm_bokeh', 'monochrome_grid', 'starry_night', 'charcoal_gold'].includes(layoutJson.theme);
+  const darkBg = [
+    'sparkle_dark', 'warm_bokeh', 'monochrome_grid', 'starry_night', 'charcoal_gold',
+    'sig_wood_sign_bday', 'sig_wedding_signature', 'sig_starry_blend', 'sig_dark_polaroid_blend'
+  ].includes(layoutJson.theme);
   const textColor = darkBg ? { r: 253, g: 230, b: 138 } : { r: 28, g: 25, b: 23 };
 
   const makeTextLayer = (name, text, xFrac, yFrac, fontSizeFrac, color = textColor) => ({
@@ -223,7 +249,7 @@ function buildEditableTextLayers(layoutJson, W, H, bleedPx) {
     }
   });
 
-  if (tv.baby && (layoutJson.theme === 'baby_blue' || layoutJson.theme === 'baby_pink')) {
+  if (tv.baby && ['baby_blue', 'baby_pink', 'sig_baby_boy_icons', 'sig_baby_girl_icons'].includes(layoutJson.theme)) {
     const b = tv.baby;
     layers.push(makeTextLayer('Baby_Name', b.babyName || 'Baby Name', 0.5, 0.12, 0.065));
     layers.push(makeTextLayer('Baby_Stats_1', `DATE: ${b.birthDate || ''} | TIME: ${b.birthTime || ''}`, 0.5, 0.54, 0.025));
