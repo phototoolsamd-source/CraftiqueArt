@@ -5,12 +5,14 @@ import { renderLayoutSampleThumbnail } from '../../utils/frameCanvasRenderer';
 import { Sparkles, Camera, Calendar, Quote, ArrowRight, Heart, Baby, LayoutGrid, Frame, Crown } from 'lucide-react';
 
 const ALL_FRAME_LAYOUTS: FrameLayoutDefinition[] = [...FRAME_LAYOUTS, ...FRAME_LAYOUTS_V2];
+export const ALL_FRAME_LAYOUTS_COUNT = ALL_FRAME_LAYOUTS.length;
 
 type FilterId = 'all' | 'v2' | 'v1' | FrameCategoryTag;
 
 interface FrameGallerySectionProps {
   onSelectLayout: (layout: FrameLayoutDefinition) => void;
   compact?: boolean;
+  embedded?: boolean;
 }
 
 const FILTERS: { id: FilterId; label: string; icon?: React.ReactNode }[] = [
@@ -35,7 +37,7 @@ const matchesFilter = (layout: FrameLayoutDefinition, filterId: FilterId): boole
 // Session-wide thumbnail cache so navigating back from designer is instantaneous
 const thumbnailCache = new Map<string, string>();
 
-export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSelectLayout, compact = false }) => {
+export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSelectLayout, compact = false, embedded = false }) => {
   const [activeFilter, setActiveFilter] = useState<FilterId>('all');
   const [thumbnails, setThumbnails] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {};
@@ -64,7 +66,11 @@ export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSele
   return (
     <section
       id="photo-frames-section"
-      className={`${compact ? 'py-10' : 'py-12'} w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 border-b border-[#EBE3D5] dark:border-stone-800 bg-gradient-to-b from-[#FFFDF9] to-[#FAF7F2] dark:from-[#161412] dark:to-[#121110]`}
+      className={
+        embedded
+          ? 'mb-8 rounded-3xl border border-[#EBE3D5] dark:border-stone-800 bg-gradient-to-b from-[#FFFDF9] to-[#FAF7F2] dark:from-[#1A1816] dark:to-[#151311] p-5 sm:p-6 shadow-xs'
+          : `${compact ? 'py-10' : 'py-12'} w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16 border-b border-[#EBE3D5] dark:border-stone-800 bg-gradient-to-b from-[#FFFDF9] to-[#FAF7F2] dark:from-[#161412] dark:to-[#121110]`
+      }
     >
       <div className="space-y-6">
         {/* Header */}
@@ -123,7 +129,11 @@ export const FrameGallerySection: React.FC<FrameGallerySectionProps> = ({ onSele
         </div>
 
         {/* Design Cards Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5">
+        <div className={
+          embedded
+            ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-4 gap-5'
+            : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-5'
+        }>
           {filtered.map(layout => {
             const thumb = thumbnails[layout.id];
             const isLandscape = layout.orientation === 'landscape';

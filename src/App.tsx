@@ -16,7 +16,7 @@ import { OrderTrackingView } from './components/storefront/OrderTrackingView';
 import { CustomerAuthModal } from './components/storefront/CustomerAuthModal';
 import { CustomerOrdersModal } from './components/storefront/CustomerOrdersModal';
 import { ShareProductModal } from './components/storefront/ShareProductModal';
-import { FrameGallerySection } from './components/storefront/FrameGallerySection';
+import { ALL_FRAME_LAYOUTS_COUNT, FrameGallerySection } from './components/storefront/FrameGallerySection';
 import { PhotoFrameDesigner } from './components/storefront/PhotoFrameDesigner';
 import { FRAME_LAYOUTS, FrameLayoutDefinition } from './data/frameLayouts';
 import { FRAME_LAYOUTS_V2 } from './data/frameLayoutsV2';
@@ -494,9 +494,6 @@ export const App: React.FC = () => {
                   }}
                 />
 
-                {/* Live Interactive Photo Frame Studio Section (15 Layouts) */}
-                <FrameGallerySection onSelectLayout={handleSelectFrameLayout} compact />
-
                 {/* Catalog Products Section with Left Sidebar & Widescreen Grid */}
                 <section id="catalog-section" className="py-10 w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
                   <div className="flex flex-col lg:flex-row items-start gap-8">
@@ -531,10 +528,23 @@ export const App: React.FC = () => {
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-semibold text-slate-500 dark:text-stone-400 bg-slate-50 dark:bg-stone-800 px-3.5 py-1.5 rounded-full border border-slate-200 dark:border-stone-700">
-                            Showing <span className="font-bold text-slate-800 dark:text-stone-100">{filteredProducts.length}</span> of {products.length} products
+                            {selectedCategorySlug === 'personalized-photo-frame' ? (
+                              <>
+                                <span className="font-bold text-[#B45309] dark:text-amber-400">{ALL_FRAME_LAYOUTS_COUNT}</span> Live Frames + <span className="font-bold text-slate-800 dark:text-stone-100">{filteredProducts.length}</span> products
+                              </>
+                            ) : (
+                              <>
+                                Showing <span className="font-bold text-slate-800 dark:text-stone-100">{filteredProducts.length}</span> of {products.length} products
+                              </>
+                            )}
                           </span>
                         </div>
                       </div>
+
+                      {/* Live Interactive Photo Frame Studio shown inside the Personalized Photo Frame category */}
+                      {selectedCategorySlug === 'personalized-photo-frame' && (
+                        <FrameGallerySection onSelectLayout={handleSelectFrameLayout} embedded />
+                      )}
 
                       {filteredProducts.length === 0 ? (
                         <div className="text-center py-16 bg-white dark:bg-[#1A1816] rounded-3xl border border-slate-200 dark:border-stone-800 space-y-3">

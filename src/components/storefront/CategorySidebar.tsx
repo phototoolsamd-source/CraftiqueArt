@@ -1,5 +1,6 @@
 import React from 'react';
 import { Category, Product } from '../../types';
+import { ALL_FRAME_LAYOUTS_COUNT } from './FrameGallerySection';
 import { 
   Sparkles, 
   Frame, 
@@ -42,10 +43,12 @@ export const CategorySidebar: React.FC<CategorySidebarProps> = ({
 }) => {
   const getCategoryCount = (slug: string) => {
     if (slug === 'all') return products.length;
-    return products.filter(p => {
+    const baseCount = products.filter(p => {
       const pSlug = p.category_slug || p.category.toLowerCase().replace(/[^a-z0-9]+/g, '-');
       return pSlug === slug || p.category.toLowerCase().includes(slug.replace(/-/g, ' '));
     }).length;
+    if (slug === 'personalized-photo-frame') return baseCount + ALL_FRAME_LAYOUTS_COUNT;
+    return baseCount;
   };
 
   const getIcon = (catName: string) => {
