@@ -482,6 +482,7 @@ export const App: React.FC = () => {
                     if (match) handleSelectProduct(match);
                   }}
                   featuredProduct={products.find(p => p.name.includes('Wrap Canvas') || p.featured) || products[0]}
+                  products={products}
                 />
 
                 <CategoryGrid

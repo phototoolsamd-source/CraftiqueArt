@@ -56,3 +56,47 @@ html.dark ::-webkit-scrollbar-thumb:hover {
 .animate-pulse-subtle {
   animation: pulse-subtle 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
+
+@keyframes heroSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-hero-slide-up {
+  animation: heroSlideUp 0.52s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes heroKenBurns {
+  0% {
+    opacity: 0.25;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-hero-image {
+  animation: heroKenBurns 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes heroProgressFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-hero-progress {
+  transform-origin: left center;
+  animation: heroProgressFill linear forwards;
+}
