@@ -5,6 +5,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useCustomerAuth } from '../../context/CustomerAuthContext';
 import { useSettings } from '../../context/SettingsContext';
 import { ThemeToggle } from './ThemeToggle';
+import { CategoryGrid } from '../storefront/CategoryGrid';
+import { Category } from '../../types';
 
 interface NavbarProps {
   onNavigate: (view: string, param?: string) => void;
@@ -13,6 +15,9 @@ interface NavbarProps {
   searchQuery: string;
   onOpenCustomerAuth?: () => void;
   onOpenCustomerAccount?: () => void;
+  categories?: Category[];
+  selectedCategory?: string;
+  onSelectCategory?: (slug: string) => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -21,7 +26,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSearchChange,
   searchQuery,
   onOpenCustomerAuth,
-  onOpenCustomerAccount
+  onOpenCustomerAccount,
+  categories: catalogCategories = [],
+  selectedCategory = 'all',
+  onSelectCategory
 }) => {
   const { itemCount, setIsCartOpen } = useCart();
   const { user, isAuthenticated } = useAuth();
@@ -33,12 +41,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   const brandTitle = settings.brand_title || 'Craftique';
   const freeShippingThreshold = settings.free_shipping_threshold || 1500;
 
-  const categories = [
+  const mobileLinks = [
     { name: 'All Products', slug: 'all', view: 'category' },
-    { name: 'Photo Frames (Live Studio)', slug: 'frames', view: 'frames' },
-    { name: 'Décor', slug: 'decor', view: 'category' },
-    { name: 'Printing Services', slug: 'printing', view: 'category' },
-    { name: 'Customized Gifts', slug: 'customized-products', view: 'category' }
+    { name: 'Photo Frames (Live Studio)', slug: 'frames', view: 'frames' }
   ];
 
   return (
@@ -175,42 +180,29 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </div>
 
-        {/* Categories Bar (Desktop) */}
-        <nav className="hidden md:flex items-center justify-between border-t border-[#EBE3D5]/70 dark:border-stone-800/80 py-2.5 text-xs font-medium">
-          <div className="flex items-center gap-6">
-            {categories.map((c) => (
-              <button
-                key={c.slug}
-                onClick={() => {
-                  onNavigate(c.view, c.slug);
-                }}
-                className={`py-1 transition-colors hover:text-amber-800 dark:hover:text-amber-400 cursor-pointer ${
-                  (c.view === 'frames' && (currentView === 'frames' || currentView === 'frame-designer')) ||
-                  (currentView === 'category' && c.slug === 'all')
-                    ? 'text-amber-900 dark:text-amber-400 font-bold border-b-2 border-amber-800 dark:border-amber-500'
-                    : c.view === 'frames'
-                    ? 'text-[#B45309] dark:text-amber-400 font-bold'
-                    : 'text-slate-600 dark:text-stone-400'
-                }`}
-              >
-                {c.name}
-              </button>
-            ))}
-          </div>
-
-          <div className="text-slate-500 dark:text-stone-400 text-[11px] flex items-center gap-4">
-            <span className="flex items-center gap-1 text-slate-600 dark:text-stone-400">
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Studio Live: 10:00 AM – 8:00 PM
-            </span>
-            <span className="text-slate-300 dark:text-stone-700">|</span>
-            <a
-              href={`tel:+${cleanPhone}`}
-              className="text-amber-900 dark:text-amber-400 font-semibold hover:underline"
-            >
-              +{cleanPhone}
-            </a>
-          </div>
-        </nav>
+        {/* Scrolling Product Categories Bar (replaces old static links!) */}
+        {catalogCategories.length > 0 && onSelectCategory ? (
+          <CategoryGrid
+            categories={catalogCategories}
+            selectedCategory={selectedCategory}
+            onSelectCategory={onSelectCategory}
+            inHeader
+            rightSlot={
+              <div className="hidden xl:flex items-center gap-2.5 pl-2 ml-1 border-l border-[#EBE3D5] dark:border-stone-800 text-[11px] shrink-0">
+                <span className="flex items-center gap-1.5 text-slate-600 dark:text-stone-400 whitespace-nowrap">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  Live: 10 AM – 8 PM
+                </span>
+                <a
+                  href={`tel:+${cleanPhone}`}
+                  className="text-amber-900 dark:text-amber-400 font-semibold hover:underline whitespace-nowrap"
+                >
+                  +{cleanPhone}
+                </a>
+              </div>
+            }
+          />
+        ) : null}
 
         {/* Mobile Search & Menu */}
         {mobileMenuOpen && (
@@ -227,7 +219,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
 
             <div className="flex flex-col gap-2 pt-2">
-              {categories.map((c) => (
+              {mobileLinks.map((c) => (
                 <button
                   key={c.slug}
                   onClick={() => {

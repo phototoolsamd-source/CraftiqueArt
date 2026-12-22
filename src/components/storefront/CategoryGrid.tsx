@@ -20,12 +20,16 @@ interface CategoryGridProps {
   categories: Category[];
   selectedCategory: string;
   onSelectCategory: (slug: string) => void;
+  inHeader?: boolean;
+  rightSlot?: React.ReactNode;
 }
 
 export const CategoryGrid: React.FC<CategoryGridProps> = ({
   categories,
   selectedCategory,
-  onSelectCategory
+  onSelectCategory,
+  inHeader = false,
+  rightSlot
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const set1Ref = useRef<HTMLDivElement>(null);
@@ -195,111 +199,135 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
     </div>
   );
 
+  const inner = (
+    <div className="flex items-center justify-between gap-2 sm:gap-3">
+      {/* Compact label + pause toggle */}
+      <div className="shrink-0 flex items-center gap-1.5">
+        <span className="text-[10px] uppercase font-bold tracking-widest text-[#B45309] dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2 py-1 rounded-md border border-amber-200/70 dark:border-amber-800 hidden lg:inline-flex items-center gap-1.5 shadow-2xs">
+          <span>Categories</span>
+          <span
+            className={`inline-block w-1.5 h-1.5 rounded-full ${
+              isAutoScrollPaused ? 'bg-amber-400' : 'bg-emerald-500 animate-pulse'
+            }`}
+            title={isAutoScrollPaused ? 'Auto-scroll paused' : 'Auto-scrolling active'}
+          />
+        </span>
+
+        <button
+          type="button"
+          onClick={() => setIsAutoScrollPaused((prev) => !prev)}
+          className="p-1 px-2 rounded-md text-slate-500 dark:text-stone-400 hover:text-amber-800 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-stone-800 transition-colors hidden sm:flex items-center gap-1 text-[10px] font-semibold border border-slate-200/80 dark:border-stone-700 cursor-pointer"
+          title={isAutoScrollPaused ? 'Resume auto-scroll' : 'Pause auto-scroll'}
+          aria-label={isAutoScrollPaused ? 'Resume auto-scroll' : 'Pause auto-scroll'}
+        >
+          {isAutoScrollPaused ? (
+            <>
+              <Play className="w-2.5 h-2.5 fill-current text-amber-700 dark:text-amber-400" />
+              <span className="text-[10px] text-slate-700 dark:text-stone-300">Auto</span>
+            </>
+          ) : (
+            <>
+              <Pause className="w-2.5 h-2.5 fill-current text-slate-500 dark:text-stone-400" />
+              <span className="text-[10px] text-slate-700 dark:text-stone-300">Pause</span>
+            </>
+          )}
+        </button>
+
+        {/* Scroll Left Button placed OUTSIDE track so it never overlaps chips */}
+        <button
+          type="button"
+          onClick={() => handleManualScroll('left')}
+          className="p-1.5 rounded-full bg-white dark:bg-stone-800 border border-slate-200/90 dark:border-stone-700 shadow-xs text-slate-700 dark:text-stone-300 hover:bg-amber-50 dark:hover:bg-stone-700 hover:text-amber-800 dark:hover:text-amber-400 cursor-pointer hidden md:flex items-center justify-center transition-all"
+          aria-label="Scroll left"
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* Horizontal Auto-Scroll Ribbon Container */}
+      <div className="relative flex-1 min-w-0 overflow-hidden flex items-center">
+        {/* Soft edge fades */}
+        <div
+          className={`pointer-events-none absolute left-0 top-0 bottom-0 w-6 sm:w-10 bg-gradient-to-r ${
+            inHeader
+              ? 'from-[#FAF7F2] dark:from-[#161412]'
+              : 'from-white dark:from-[#161412]'
+          } to-transparent z-10`}
+        />
+        <div
+          className={`pointer-events-none absolute right-0 top-0 bottom-0 w-6 sm:w-10 bg-gradient-to-l ${
+            inHeader
+              ? 'from-[#FAF7F2] dark:from-[#161412]'
+              : 'from-white dark:from-[#161412]'
+          } to-transparent z-10`}
+        />
+
+        {/* Continuous Infinite Scrolling Track */}
+        <div
+          ref={scrollRef}
+          onMouseEnter={() => {
+            isHoveredRef.current = true;
+          }}
+          onMouseLeave={() => {
+            isHoveredRef.current = false;
+            handleMouseUp();
+          }}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={handleMouseUp}
+          onTouchStart={() => {
+            isInteractingRef.current = true;
+            if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
+          }}
+          onTouchEnd={() => {
+            if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
+            resumeTimeoutRef.current = setTimeout(() => {
+              isInteractingRef.current = false;
+            }, 2500);
+          }}
+          onWheel={() => {
+            isInteractingRef.current = true;
+            if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
+            resumeTimeoutRef.current = setTimeout(() => {
+              isInteractingRef.current = false;
+            }, 2500);
+          }}
+          className="flex items-center overflow-x-auto scrollbar-none py-0.5 w-full cursor-grab active:cursor-grabbing"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
+          {renderCategoryChips(1, true)}
+          {renderCategoryChips(2, false)}
+          {renderCategoryChips(3, false)}
+        </div>
+      </div>
+
+      {/* Scroll Right Button + optional compact right info slot */}
+      <div className="shrink-0 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => handleManualScroll('right')}
+          className="p-1.5 rounded-full bg-white dark:bg-stone-800 border border-slate-200/90 dark:border-stone-700 shadow-xs text-slate-700 dark:text-stone-300 hover:bg-amber-50 dark:hover:bg-stone-700 hover:text-amber-800 dark:hover:text-amber-400 cursor-pointer hidden md:flex items-center justify-center transition-all"
+          aria-label="Scroll right"
+        >
+          <ChevronRight className="w-3.5 h-3.5" />
+        </button>
+        {rightSlot}
+      </div>
+    </div>
+  );
+
+  if (inHeader) {
+    return (
+      <nav className="border-t border-[#EBE3D5]/70 dark:border-stone-800/80 py-2 select-none">
+        {inner}
+      </nav>
+    );
+  }
+
   return (
     <section className="bg-white dark:bg-[#161412] border-b border-[#EBE3D5] dark:border-stone-800 py-3.5 w-full select-none transition-colors">
       <div className="w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
-        <div className="flex items-center justify-between gap-3 sm:gap-4">
-          
-          {/* Section label with live auto-scroll indicator & pause toggle */}
-          <div className="shrink-0 flex items-center gap-2">
-            <span className="text-[11px] uppercase font-bold tracking-widest text-[#B45309] dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2.5 py-1 rounded-md border border-amber-200/70 dark:border-amber-800 hidden sm:inline-flex items-center gap-1.5 shadow-2xs">
-              <span>Categories</span>
-              <span 
-                className={`inline-block w-1.5 h-1.5 rounded-full ${
-                  isAutoScrollPaused ? 'bg-amber-400' : 'bg-emerald-500 animate-pulse'
-                }`}
-                title={isAutoScrollPaused ? "Auto-scroll paused" : "Auto-scrolling active"}
-              />
-            </span>
-
-            {/* Toggle play/pause button for auto-scrolling */}
-            <button
-              onClick={() => setIsAutoScrollPaused((prev) => !prev)}
-              className="p-1 px-2 rounded-md text-slate-500 dark:text-stone-400 hover:text-amber-800 dark:hover:text-amber-300 hover:bg-amber-50 dark:hover:bg-stone-800 transition-colors hidden sm:flex items-center gap-1 text-[10px] font-semibold border border-slate-200/80 dark:border-stone-700 cursor-pointer"
-              title={isAutoScrollPaused ? "Resume auto-scroll" : "Pause auto-scroll"}
-              aria-label={isAutoScrollPaused ? "Resume auto-scroll" : "Pause auto-scroll"}
-            >
-              {isAutoScrollPaused ? (
-                <>
-                  <Play className="w-2.5 h-2.5 fill-current text-amber-700 dark:text-amber-400" />
-                  <span className="text-[10px] text-slate-700 dark:text-stone-300">Auto</span>
-                </>
-              ) : (
-                <>
-                  <Pause className="w-2.5 h-2.5 fill-current text-slate-500 dark:text-stone-400" />
-                  <span className="text-[10px] text-slate-700 dark:text-stone-300">Pause</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {/* Horizontal Auto-Scroll Ribbon Container */}
-          <div className="relative flex-1 overflow-hidden flex items-center">
-            
-            {/* Left Edge Gradient Fade */}
-            <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-8 sm:w-14 bg-gradient-to-r from-white dark:from-[#161412] via-white/80 dark:via-[#161412]/80 to-transparent z-10" />
-
-            {/* Right Edge Gradient Fade */}
-            <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-8 sm:w-14 bg-gradient-to-l from-white dark:from-[#161412] via-white/80 dark:via-[#161412]/80 to-transparent z-10" />
-
-            {/* Scroll Left Button */}
-            <button
-              onClick={() => handleManualScroll('left')}
-              className="absolute left-0.5 z-20 p-1.5 rounded-full bg-white/95 dark:bg-stone-800/95 border border-slate-200/90 dark:border-stone-700 shadow-md text-slate-700 dark:text-stone-300 hover:bg-amber-50 dark:hover:bg-stone-700 hover:text-amber-800 dark:hover:text-amber-400 cursor-pointer hidden md:flex items-center justify-center transition-all hover:scale-105"
-              aria-label="Scroll left"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            {/* Continuous Infinite Scrolling Track */}
-            <div
-              ref={scrollRef}
-              onMouseEnter={() => {
-                isHoveredRef.current = true;
-              }}
-              onMouseLeave={() => {
-                isHoveredRef.current = false;
-                handleMouseUp();
-              }}
-              onMouseDown={handleMouseDown}
-              onMouseMove={handleMouseMove}
-              onMouseUp={handleMouseUp}
-              onTouchStart={() => {
-                isInteractingRef.current = true;
-                if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
-              }}
-              onTouchEnd={() => {
-                if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
-                resumeTimeoutRef.current = setTimeout(() => {
-                  isInteractingRef.current = false;
-                }, 2500);
-              }}
-              onWheel={() => {
-                isInteractingRef.current = true;
-                if (resumeTimeoutRef.current) clearTimeout(resumeTimeoutRef.current);
-                resumeTimeoutRef.current = setTimeout(() => {
-                  isInteractingRef.current = false;
-                }, 2500);
-              }}
-              className="flex items-center overflow-x-auto scrollbar-none py-1 w-full cursor-grab active:cursor-grabbing"
-              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-            >
-              {renderCategoryChips(1, true)}
-              {renderCategoryChips(2, false)}
-              {renderCategoryChips(3, false)}
-            </div>
-
-            {/* Scroll Right Button */}
-            <button
-              onClick={() => handleManualScroll('right')}
-              className="absolute right-0.5 z-20 p-1.5 rounded-full bg-white/95 border border-slate-200/90 shadow-md text-slate-700 hover:bg-amber-50 hover:text-amber-800 cursor-pointer hidden md:flex items-center justify-center transition-all hover:scale-105"
-              aria-label="Scroll right"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-        </div>
+        {inner}
       </div>
     </section>
   );

@@ -4,7 +4,6 @@ import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
 import { CartDrawer } from './components/common/CartDrawer';
 import { Hero } from './components/storefront/Hero';
-import { CategoryGrid } from './components/storefront/CategoryGrid';
 import { CategorySidebar } from './components/storefront/CategorySidebar';
 import { ProductCard } from './components/storefront/ProductCard';
 import { ProductCustomizer } from './components/storefront/ProductCustomizer';
@@ -467,6 +466,20 @@ export const App: React.FC = () => {
             onSearchChange={setSearchQuery}
             onOpenCustomerAuth={() => setIsCustomerAuthOpen(true)}
             onOpenCustomerAccount={() => setIsCustomerOrdersOpen(true)}
+            categories={categories}
+            selectedCategory={selectedCategorySlug}
+            onSelectCategory={(slug) => {
+              setSelectedCategorySlug(slug);
+              setCurrentView('home');
+              setSelectedProduct(null);
+              try {
+                window.history.pushState({}, '', '/');
+              } catch {}
+              setTimeout(() => {
+                const el = document.getElementById('catalog-section');
+                el?.scrollIntoView({ behavior: 'smooth' });
+              }, 60);
+            }}
           />
 
           <main className="flex-1">
@@ -485,18 +498,8 @@ export const App: React.FC = () => {
                   products={products}
                 />
 
-                <CategoryGrid
-                  categories={categories}
-                  selectedCategory={selectedCategorySlug}
-                  onSelectCategory={(slug) => {
-                    setSelectedCategorySlug(slug);
-                    const el = document.getElementById('catalog-section');
-                    el?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                />
-
                 {/* Catalog Products Section with Left Sidebar & Widescreen Grid */}
-                <section id="catalog-section" className="py-10 w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
+                <section id="catalog-section" className="scroll-mt-36 py-10 w-full px-4 sm:px-6 lg:px-8 xl:px-12 2xl:px-16">
                   <div className="flex flex-col lg:flex-row items-start gap-8">
                     {/* Left Sticky Category & Filter Sidebar */}
                     <CategorySidebar
